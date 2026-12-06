@@ -1,0 +1,6 @@
+{
+  "name": "Skyline Skate",
+  "description": "3D futuristic cyber-city hover-skateboarding runner with digital memory shard speed upgrades, 2x/3x score multipliers, and Genie 4 live world mode.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
