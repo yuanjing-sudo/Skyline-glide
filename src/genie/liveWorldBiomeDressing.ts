@@ -99,7 +99,7 @@ export function buildBiomeDressing(
     x:(i:number)=>number,y:(i:number)=>number,z:(i:number)=>number,
     sx:(i:number)=>number,sy:(i:number)=>number,sz:(i:number)=>number,
     drift=.78,rz?:(i:number)=>number)=>{
-    specs.push({geometry,material:mat,count:count(n),x,y,z,sx,sy,sz,drift,rz,wind:kind==='forest'||kind==='garden'?.035:kind==='ocean'?.012:0});
+    specs.push({geometry,material:mat,count:count(n),x,y,z,sx,sy,sz,drift,rz,wind:(kind==='forest'||kind==='garden') ? 0.035 : kind==='ocean' ? 0.012 : 0});
   };
 
   // Every biome uses a distant silhouette layer, a mid-field landmark layer,
