@@ -95,7 +95,7 @@ function buildWorld(host:HTMLDivElement, presetId:string, callbacks:{
   const biomeLandmarks=buildBiomeLandmarks(scene,palette.landmark,palette.glow,palette.accent,palette.ground);
   const microSculpture=buildMicroSculpture(scene,palette.landmark,palette.glow,palette.accent,palette.ground);
   const biomeRelief=buildBiomeRelief(scene,palette.landmark,palette.glow,palette.accent,palette.ground);
-  const biomeDynamics=buildBiomeDynamics(scene,palette.landmark,palette.glow,palette.accent,palette.ground);
+  const biomeDynamics=buildBiomeDynamics(scene,palette.landmark,palette.glow,palette.accent,palette.ground,()=>callbacks.onAudio('thunder'));
 
   // Repeating lane guides and luminous edge rails.
   const moving:THREE.Object3D[]=[];
