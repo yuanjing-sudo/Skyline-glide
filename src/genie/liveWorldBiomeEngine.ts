@@ -367,6 +367,111 @@ export function buildBiomeEnvironment(scene:THREE.Scene, kind:BiomeKind, glow:nu
     addParticleField(500,0xffd18a,110,0,16,.13);
   }
 
+  // A signature landmark gives every biome a recognisable destination on the horizon.
+  const landmark=add(0,0,-148);
+  if(kind==='city'){
+    const spire=addMesh(landmark,new THREE.CylinderGeometry(.12,2.8,54,12),glowMat,0,26,0);
+    addMesh(landmark,new THREE.TorusGeometry(8,.28,10,64),accentMat,0,32,0,1,1,.16);
+    for(let level=0;level<7;level++){
+      const ring=addMesh(landmark,new THREE.TorusGeometry(4+level*.9,.12,8,48),accentMat,0,8+level*6,0,1,1,.3);
+      ring.rotation.x=Math.PI/2;animated.push(ring);
+    }
+    for(let side=-1;side<=1;side+=2){
+      const towerGroup=makeGroup(landmark,side*13,0,0);tower(towerGroup,28,6,6, darkMat);
+    }
+    spire.rotation.z=.025;
+  } else if(kind==='coast'){
+    const sun=addMesh(landmark,new THREE.SphereGeometry(13,32,24),accentMat,-24,43,-15);
+    sun.material=material(0xffbd82,0xff8c50,.9,0);
+    addMesh(landmark,new THREE.TorusGeometry(19,.16,8,96),glowMat,-24,43,-15,1,1,.25);
+    for(let i=0;i<5;i++){
+      const stack=addMesh(landmark,new THREE.CylinderGeometry(1.5+rand()*2,3+rand()*3,12+rand()*15,7),groundMat,
+        17+i*6,5+rand()*5,-8-rand()*8);
+      stack.rotation.z=(rand()-.5)*.2;
+    }
+  } else if(kind==='space'){
+    const planet=addMesh(landmark,new THREE.SphereGeometry(20,48,36),material(0x285b91,0x10294c,.8,.12),-18,26,-12);
+    const planetRing=addMesh(landmark,new THREE.TorusGeometry(28,1.15,12,100),glowMat,-18,26,-12,1,1,.32);
+    planetRing.rotation.set(.72,.18,.24);
+    addMesh(landmark,new THREE.SphereGeometry(20.8,48,36),material(0x63c9ff,0x2a8fff,.28,.25),-18,26,-12).scale.setScalar(1.015);
+    for(let i=0;i<4;i++){
+      const station=addMesh(landmark,new THREE.TorusGeometry(3+i*.7,.18,8,48),accentMat,24+i*4,18+i*5,-10,1,1,.35);
+      station.rotation.x=Math.PI/2;animated.push(station);
+    }
+    planet.rotation.y=.2;
+  } else if(kind==='forest'){
+    const ancient=makeGroup(landmark,-5,0,0);tree(ancient,44,groundMat);
+    addMesh(ancient,new THREE.TorusGeometry(13,.42,10,64),glowMat,0,26,0,1,1,.55).rotation.x=Math.PI/2;
+    for(let root=0;root<8;root++){
+      const a=root*Math.PI/4;
+      const rootMesh=addMesh(ancient,new THREE.CylinderGeometry(.12,.9,18,8),darkMat,
+        Math.cos(a)*7,2,Math.sin(a)*7);
+      rootMesh.rotation.z=Math.cos(a)*.9;rootMesh.rotation.x=Math.sin(a)*.9;
+    }
+  } else if(kind==='ice'){
+    const arch=addMesh(landmark,new THREE.TorusGeometry(17,3.2,12,64,Math.PI),paleMat,0,17,0,1,1,1);
+    arch.rotation.z=Math.PI;
+    for(let side=-1;side<=1;side+=2){
+      addMesh(landmark,new THREE.ConeGeometry(7,38,7),glowMat,side*21,18,-3);
+      addMesh(landmark,new THREE.OctahedronGeometry(5,1),accentMat,side*21,41,-3,1,2.4,1);
+    }
+    for(let i=0;i<5;i++){
+      const shard=addMesh(landmark,new THREE.ConeGeometry(1.4,15+rand()*12,6),paleMat,-10+i*5,7,-8);
+      shard.rotation.z=(rand()-.5)*.25;
+    }
+  } else if(kind==='lava'){
+    const caldera=addMesh(landmark,new THREE.ConeGeometry(27,48,12,5),darkMat,0,18,0,1.25,1,.9);
+    const crater=addMesh(landmark,new THREE.TorusGeometry(11,1.1,12,64),accentMat,0,40,0,1,1,.72);
+    crater.rotation.x=Math.PI/2;
+    addMesh(landmark,new THREE.CylinderGeometry(8,11,2.2,24),glowMat,0,39,0);
+    for(let i=0;i<9;i++){
+      const fissure=addMesh(landmark,new THREE.BoxGeometry(.5,15+rand()*14,.6),glowMat,
+        (rand()-.5)*24,8+rand()*6,(rand()-.5)*12);
+      fissure.rotation.z=(rand()-.5)*.8;
+    }
+    caldera.rotation.z=.08;
+  } else if(kind==='garden'){
+    const island=addMesh(landmark,new THREE.CylinderGeometry(22,12,12,9,4),groundMat,0,21,0,1,1,.82);
+    island.rotation.z=.08;
+    for(let i=0;i<9;i++){
+      const root=addMesh(landmark,new THREE.ConeGeometry(1.2,16+rand()*15,6),darkMat,
+        (rand()-.5)*25,5,(rand()-.5)*18);
+      root.rotation.z=(rand()-.5)*.22;
+    }
+    const treeCrown=addMesh(landmark,new THREE.IcosahedronGeometry(10,2),accentMat,0,38,0,1.4,1.1,1.2);
+    for(let i=0;i<8;i++){
+      const petal=addMesh(landmark,new THREE.SphereGeometry(2.8,14,10),glowMat,
+        Math.cos(i*Math.PI/4)*8,39+Math.sin(i*Math.PI/4)*5,Math.sin(i*Math.PI/4)*8,1.4,.55,.65);
+      petal.rotation.z=i*Math.PI/4;
+    }
+    treeCrown.rotation.y=.4;
+  } else if(kind==='ocean'){
+    const whale=makeGroup(landmark,0,22,0);
+    addMesh(whale,new THREE.SphereGeometry(9,32,20),paleMat,0,0,0,2.2,.62,.78);
+    addMesh(whale,new THREE.ConeGeometry(4,10,8),paleMat,0,1,-18,1,.3,.55).rotation.x=-Math.PI/2;
+    for(let side=-1;side<=1;side+=2){
+      const fin=addMesh(whale,new THREE.ConeGeometry(2.8,11,8),paleMat,side*12,-2,-1,1,.25,1);
+      fin.rotation.z=side*.55;
+    }
+    const eyeMat=material(0x061a2b,0,0.25);
+    for(let side=-1;side<=1;side+=2) addMesh(whale,new THREE.SphereGeometry(.32,12,8),eyeMat,side*15,1,3);
+    animated.push(whale);
+    for(let i=0;i<12;i++){
+      const ray=addMesh(landmark,new THREE.TorusGeometry(4+i*1.5,.08,6,36),glowMat,
+        (rand()-.5)*40,rand()*24,-15-rand()*20,1,1,.22);
+      ray.rotation.x=Math.PI/2;animated.push(ray);
+    }
+  } else if(kind==='desert'){
+    for(let side=-1;side<=1;side+=2){
+      const monolith=addMesh(landmark,new THREE.BoxGeometry(7,42+rand()*12,5),darkMat,side*15,21,0);
+      monolith.rotation.z=side*.08;
+      addMesh(landmark,new THREE.BoxGeometry(7.2,.22,5.2),accentMat,side*15,43,0);
+      const portal=addMesh(landmark,new THREE.TorusGeometry(8,.42,10,48),glowMat,side*15,24,-2,1,1,.24);
+      portal.rotation.y=Math.PI/2;animated.push(portal);
+    }
+    addMesh(landmark,new THREE.SphereGeometry(8,32,24),accentMat,0,39,-12);
+  }
+
   // Biome-specific floating navigation beacons add scale and a readable horizon.
   for(let i=0;i<14;i++){
     const side=i%2?1:-1,g=add(side*(9.5+rand()*2),2+rand()*7,-i*19-18);
