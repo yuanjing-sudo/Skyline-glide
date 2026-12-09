@@ -59,15 +59,41 @@ function makeTexture(kind:TextureBiome,seed:number){
   return texture;
 }
 
+
+function makeSurfaceMaps(kind:TextureBiome,seed:number){
+  const size=192,rough=new Uint8Array(size*size*4),normal=new Uint8Array(size*size*4);
+  const heightAt=(x:number,y:number)=>{
+    const broad=hash(x>>3,y>>3,seed+211),fine=hash(x,y,seed+307);
+    const vein=Math.sin(x*(.055+(seed%7)*.009)+Math.sin(y*.04+seed)*4);
+    const crack=Math.sin((x+y*.72)*(.075+(seed%5)*.013)+Math.sin(y*.1)*1.7);
+    return broad*.48+fine*.24+Math.max(0,vein)*.14+Math.max(0,crack)*.14;
+  };
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+    const i=(y*size+x)*4,h=heightAt(x,y);
+    const dx=(heightAt((x+1)%size,y)-heightAt((x+size-1)%size,y))*5.2;
+    const dy=(heightAt(x,(y+1)%size)-heightAt(x,(y+size-1)%size))*5.2;
+    const nx=-dx,ny=-dy,nz=1,inv=1/Math.hypot(nx,ny,nz);
+    normal[i]=Math.round((nx*inv*.5+.5)*255);
+    normal[i+1]=Math.round((ny*inv*.5+.5)*255);
+    normal[i+2]=Math.round((nz*inv*.5+.5)*255);normal[i+3]=255;
+    const mineral=kind==='ice'||kind==='city'||kind==='space'?Math.abs(Math.sin(x*.035+y*.027+seed))*.28:0;
+    const r=Math.max(22,Math.min(245,Math.round((.38+h*.42+mineral)*255)));
+    rough[i]=rough[i+1]=rough[i+2]=r;rough[i+3]=255;
+  }
+  const make=(data:Uint8Array)=>{const t=new THREE.DataTexture(data,size,size,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1.5,1.5);t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.anisotropy=4;t.needsUpdate=true;return t;};
+  return {normal:make(normal),roughness:make(rough)};
+}
+
 export function buildBiomeTextureField(scene:THREE.Scene,kind:TextureBiome,glow:number,accent:number):Runtime{
   // Thirty-two procedural texture families feed 2,560 animated instanced surface plates.
   // Each family has unique mineral grain, erosion, striation, fleck and crack patterns.
   const familyCount=32;
   const textures=Array.from({length:familyCount},(_,i)=>makeTexture(kind,911+i*97));
+  const surfaceMaps=Array.from({length:familyCount},(_,i)=>makeSurfaceMaps(kind,911+i*97));
   const materials=textures.map((map,i)=>new THREE.MeshStandardMaterial({
     map,color:0xffffff,roughness:.72+(i%5)*.05,metalness:kind==='city'||kind==='space'?.22:.06,
-    bumpMap:map,bumpScale:kind==='ice'?.09:kind==='lava'?.16:.11,
-    roughnessMap:map,
+    normalMap:surfaceMaps[i].normal,normalScale:new THREE.Vector2(kind==='ice'?.72:kind==='lava'?1.35:.9,kind==='lava'?1.35:.9),
+    roughnessMap:surfaceMaps[i].roughness,bumpMap:map,bumpScale:kind==='ice'?.035:kind==='lava'?.075:.045,
   }));
   const geometry=new THREE.PlaneGeometry(1,1,1,1);
   const meshes:THREE.InstancedMesh[]=[];
@@ -139,6 +165,7 @@ export function buildBiomeTextureField(scene:THREE.Scene,kind:TextureBiome,glow:
     meshes.forEach(mesh=>scene.remove(mesh));
     scene.remove(seams);
     geometry.dispose();textures.forEach(texture=>texture.dispose());
+    surfaceMaps.forEach(m=>{m.normal.dispose();m.roughness.dispose();});
     materials.forEach(material=>material.dispose());
     seamGeometry.dispose();seamMaterial.dispose();
   }};
