@@ -21,10 +21,22 @@ Grant the deployment service account these roles (scope them to the project wher
 - Cloud Run Admin
 - Artifact Registry Writer
 - Service Account User
-- Secret Manager Secret Accessor
 - Service Usage Admin (only if the workflow needs to enable APIs)
 
 The service account also needs permission to build/push container images. The Cloud Build service account may need the standard Cloud Build service-agent permissions for your project.
+
+The **Cloud Run runtime identity** (not just the GitHub deployment identity) must be allowed to read the Gemini secret. For the default Compute Engine service account, grant access with:
+
+```bash
+PROJECT_ID="your-project-id"
+PROJECT_NUMBER="$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')"
+gcloud projects add-iam-policy-binding "$PROJECT_ID" \\
+  --member="serviceAccount:${PROJECT_NUMBER}-compute@developer.gserviceaccount.com" \\
+  --role="roles/secretmanager.secretAccessor" \\
+  --condition=None
+```
+
+If your project uses a custom Cloud Run runtime service account, grant `roles/secretmanager.secretAccessor` on the secret to that identity instead.
 
 ## 2. Configure GitHub Actions authentication
 
