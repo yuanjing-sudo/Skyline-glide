@@ -51,6 +51,27 @@ export const LIVE_WORLD_PRESETS: LiveWorldPreset[] = [
     accent: 'rose',
     prompt: 'Continuous first-person magnetic hoverboard ride on an endless engineered track circling a spectacular volcanic caldera. Rivers of glowing lava illuminate dark basalt cliffs, sparks drift through smoky air and distant eruptions light the clouds. The board nose remains visible at the bottom of frame. Bright amber lane lights, red warning gates, floating heat-energy pickups and dramatic but readable banked turns. Keep the track continuous, safe arcade-like and visually coherent.',
   },
+  {
+    id: 'sky-garden',
+    name: 'Sky Garden',
+    subtitle: 'Floating islands above the clouds',
+    accent: 'emerald',
+    prompt: 'First-person hoverboard ride on an endless elevated garden causeway connecting floating islands above a sea of clouds. Giant luminous flowers, waterfalls spilling into mist, glass bridges, soft sunrise, birds gliding in the distance and bioluminescent collectible petals. Keep a clear three-lane track, visible board nose, readable upcoming gates, smooth forward motion and a stable camera.',
+  },
+  {
+    id: 'undersea',
+    name: 'Abyssal Run',
+    subtitle: 'A glass tunnel beneath the ocean',
+    accent: 'sky',
+    prompt: 'First-person magnetic board ride through an endless transparent glass transit tunnel beneath a vivid deep ocean. Huge whales and manta rays glide outside, coral towers and ancient submerged structures pass by, shafts of sunlight ripple through blue water and glowing pearl pickups mark the lanes. Keep the track continuous with clear lane markings, safe readable obstacles, stable first-person framing and smooth forward movement.',
+  },
+  {
+    id: 'desert',
+    name: 'Mirage Drift',
+    subtitle: 'Neon highways across the dunes',
+    accent: 'amber',
+    prompt: 'First-person hoverboard ride on an endless elevated ribbon road crossing enormous golden desert dunes at twilight. A futuristic oasis city glows on the horizon, dust devils spiral far away, mirrored monoliths and neon checkpoints line the route, and warm amber energy orbs float above the lanes. Include a visible board nose, clear three-lane geometry, gentle banked turns, stable camera and continuous forward travel.',
+  },
 ];
 
 export const LIVE_WORLD_ACTIONS = {
