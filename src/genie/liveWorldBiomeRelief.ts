@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 type Kind='city'|'coast'|'space'|'forest'|'ice'|'lava'|'garden'|'ocean'|'desert';
 type Runtime={update:(time:number,dt:number,travel:number)=>void;dispose:()=>void};
-type Moving={mesh:THREE.Mesh;z:number;speed:number;phase:number};
+type Moving={mesh:THREE.Object3D;z:number;speed:number;phase:number};
 
 const stops:Record<Kind,[number,number,number,number]> = {
   city:[0x101e3b,0x245d83,0x5dc8d9,0xff73b8],
@@ -130,25 +130,40 @@ export function buildBiomeRelief(scene:THREE.Scene,kind:Kind,glow:number,accent:
   // City districts receive layered facade fins and luminous aerial cable arcs.
   if(kind==='city'){
     const facadeMat=new THREE.MeshStandardMaterial({color:0x193653,metalness:.72,roughness:.3});
-    const windowMats=[0x27eaff,0xff66b5,0xffd477,0x8e9cff].map(c=>new THREE.MeshBasicMaterial({color:c}));ownedMaterials.push(...windowMats);
+    const windowMat=new THREE.MeshBasicMaterial({color:0xffffff});
+    ownedMaterials.push(windowMat);
+    const windowGeometry=new THREE.BoxGeometry(1,1,.045);
     for(let b=0;b<44;b++){
       const side=b%2?1:-1,x=side*(18+rand()*62),z=-rand()*290,h=9+rand()*32,w=2+rand()*4;
       const tower=new THREE.Group();tower.position.set(x,-.5,z);scene.add(tower);
       const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,w*.72),facadeMat);body.position.y=h/2;tower.add(body);
-      for(let floor=0;floor<Math.floor(h/1.3);floor++){
+      // Each tower batches hundreds of facade panes into one instanced draw call.
+      const floors=Math.floor(h/1.3);
+      const windows=new THREE.InstancedMesh(windowGeometry,windowMat,floors*12);
+      const paneDummy=new THREE.Object3D();let paneIndex=0;
+      for(let floor=0;floor<floors;floor++){
         const y=.65+floor*1.3;
         for(let face=0;face<4;face++)for(let col=0;col<3;col++){
-          const pane=new THREE.Mesh(new THREE.BoxGeometry(w*.19,.48,.035),windowMats[(floor+col+face)%windowMats.length]);
-          const a=face*Math.PI/2;pane.position.set(Math.sin(a)*(w*.365)+(col-1)*w*.22,y,Math.cos(a)*(w*.365));pane.rotation.y=a;tower.add(pane);
+          const a=face*Math.PI/2;
+          paneDummy.position.set(Math.sin(a)*(w*.365)+(col-1)*w*.22,y,Math.cos(a)*(w*.365));
+          paneDummy.rotation.set(0,a,0);paneDummy.scale.set(w*.19,.48,1);paneDummy.updateMatrix();
+          windows.setMatrixAt(paneIndex,paneDummy.matrix);
+          const hues=[0x27eaff,0xff66b5,0xffd477,0x8e9cff];
+          windows.setColorAt(paneIndex,new THREE.Color(hues[(floor+col+face+b)%hues.length]));
+          paneIndex++;
         }
       }
+      windows.count=paneIndex;windows.instanceMatrix.needsUpdate=true;
+      if(windows.instanceColor)windows.instanceColor.needsUpdate=true;
+      tower.add(windows);
       const crown=new THREE.Mesh(new THREE.CylinderGeometry(.12,w*.35,2.2,7),glowMat);crown.position.y=h+1;tower.add(crown);
       if(b%4===0){
-        const cable=makeRibbon([new THREE.Vector3(x, h*.62,z),new THREE.Vector3(x+side*8,h*.62+4,z-5),new THREE.Vector3(x+side*16,h*.62,z-12)],.045,glowMat);
+        const cable=makeRibbon([new THREE.Vector3(x,h*.62,z),new THREE.Vector3(x+side*8,h*.62+4,z-5),new THREE.Vector3(x+side*16,h*.62,z-12)],.045,glowMat);
         cable.userData.pulse=b;
       }
-      moving.push({mesh:body,z,speed:.82,phase:rand()*6.28});
+      moving.push({mesh:tower,z,speed:.82,phase:rand()*6.28});
     }
+    windowGeometry.dispose();
   }
 
   // Crystal spires and volcanic columns use tapered curved segments and glowing seams.
