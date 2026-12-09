@@ -181,18 +181,36 @@ export function GenieWorldView({onBackToArcade}: GenieWorldViewProps) {
     setLastAction('Establishing live connection');
 
     try {
-      const response = await fetch('/api/genie/session', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-      });
-      const payload = (await response.json()) as {
-        interactionId?: string;
-        authToken?: string;
-        error?: string;
-      };
+      // GitHub Pages is static hosting and cannot serve /api routes. Allow an
+      // optional separately hosted API origin; Cloud Run uses same-origin by default.
+      const apiBase = (import.meta.env.VITE_GENIE_API_BASE ?? '').trim().replace(/\/$/, '');
+      const apiUrl = `${apiBase}/api/genie/session`;
+      let response: Response;
+      try {
+        response = await fetch(apiUrl, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+        });
+      } catch {
+        throw new Error(
+          'The Live World server could not be reached. GitHub Pages only hosts the game files; deploy the backend to Cloud Run and set VITE_GENIE_API_BASE to its service URL, or open the Cloud Run version of Skyline Glide.',
+        );
+      }
+
+      const responseText = await response.text();
+      let payload: {interactionId?: string; authToken?: string; error?: string} = {};
+      try {
+        payload = responseText ? JSON.parse(responseText) as typeof payload : {};
+      } catch {
+        throw new Error(
+          response.status === 404
+            ? 'Live World API is not deployed on this website. GitHub Pages is static-only; connect a Cloud Run backend to enable generated worlds.'
+            : `Live World server returned an unexpected response (HTTP ${response.status}). Check the Cloud Run deployment.`,
+        );
+      }
 
       if (!response.ok || !payload.interactionId || !payload.authToken) {
-        throw new Error(payload.error || 'Unable to create a Live World session. Check the Cloud Run service and Gemini configuration.');
+        throw new Error(payload.error || `Unable to create a Live World session (HTTP ${response.status}). Check the Cloud Run service and Gemini API configuration.`);
       }
 
       const controller = await startGenieWorld(
