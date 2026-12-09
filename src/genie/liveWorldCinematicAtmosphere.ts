@@ -149,7 +149,7 @@ export function buildCinematicAtmosphere(
         if(cloud.position.z>35)cloud.position.z=-390-i*12;
       });
       sunGroup.rotation.z=Math.sin(time*.025)*.018;
-      shafts.forEach((shaft,i)=>{shaft.material.opacity=(kind==='space' ? 0.035 : 0.055)+Math.sin(time*.42+i*1.7)*.018;});
+      shafts.forEach((shaft,i)=>{(shaft.material as THREE.MeshBasicMaterial).opacity=(kind==='space' ? 0.035 : 0.055)+Math.sin(time*.42+i*1.7)*.018;});
     },
     dispose:()=>{
       scene.remove(skyDome,sunGroup,ridge);
