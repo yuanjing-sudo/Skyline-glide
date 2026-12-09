@@ -64,6 +64,7 @@ jobs:
         env:
           REGION: ${{ inputs.region }}
           SERVICE: ${{ inputs.service }}
+          RUNTIME_SA: ${{ secrets.GCP_RUNTIME_SERVICE_ACCOUNT }}
         run: |
           gcloud run deploy "$SERVICE" \
             --image "$IMAGE" \
