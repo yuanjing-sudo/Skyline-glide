@@ -60,9 +60,9 @@ function makeTexture(kind:TextureBiome,seed:number){
 }
 
 export function buildBiomeTextureField(scene:THREE.Scene,kind:TextureBiome,glow:number,accent:number):Runtime{
-  // Twenty-four deterministic procedural texture families feed 1,536 instanced surface plates.
+  // Thirty-two procedural texture families feed 2,560 animated instanced surface plates.
   // Each family has unique mineral grain, erosion, striation, fleck and crack patterns.
-  const familyCount=24;
+  const familyCount=32;
   const textures=Array.from({length:familyCount},(_,i)=>makeTexture(kind,911+i*97));
   const materials=textures.map((map,i)=>new THREE.MeshStandardMaterial({
     map,color:0xffffff,roughness:.72+(i%5)*.05,metalness:kind==='city'||kind==='space'?.22:.06,
@@ -71,18 +71,21 @@ export function buildBiomeTextureField(scene:THREE.Scene,kind:TextureBiome,glow:
   }));
   const geometry=new THREE.PlaneGeometry(1,1,1,1);
   const meshes:THREE.InstancedMesh[]=[];
+  const patchDepths:Float32Array[]=[];
   const dummy=new THREE.Object3D();
   let seed=0x51f15e;
   const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
-  const perFamily=64;
+  const perFamily=80;
   for(let family=0;family<familyCount;family++){
     const mesh=new THREE.InstancedMesh(geometry,materials[family],perFamily);
+    const zValues=new Float32Array(perFamily);
     mesh.frustumCulled=false;
     mesh.receiveShadow=true;
     for(let i=0;i<perFamily;i++){
       const side=random()<.5?-1:1;
       const x=side*(15+random()*137);
       const z=-random()*310+12;
+      zValues[i]=z;
       const width=2.2+random()*7.8;
       const depth=2.5+random()*10;
       dummy.position.set(x,-.565+(random()-.5)*.018,z);
@@ -100,6 +103,7 @@ export function buildBiomeTextureField(scene:THREE.Scene,kind:TextureBiome,glow:
     mesh.instanceMatrix.needsUpdate=true;
     if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
     scene.add(mesh);meshes.push(mesh);
+    patchDepths.push(zValues);
   }
 
   // Long subtle luminous seams provide biome-specific visual rhythm.
@@ -117,6 +121,17 @@ export function buildBiomeTextureField(scene:THREE.Scene,kind:TextureBiome,glow:
   seams.frustumCulled=false;scene.add(seams);
 
   const update=(time:number,travel:number)=>{
+    for(let family=0;family<meshes.length;family++){
+      const mesh=meshes[family];const depths=patchDepths[family];
+      for(let i=0;i<depths.length;i++){
+        depths[i]+=travel*.72;
+        if(depths[i]>18)depths[i]=-310-random()*34;
+        mesh.getMatrixAt(i,dummy.matrix);
+        dummy.matrix.decompose(dummy.position,dummy.quaternion,dummy.scale);
+        dummy.position.z=depths[i];dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
+      }
+      mesh.instanceMatrix.needsUpdate=true;
+    }
     seams.position.z=(seams.position.z+travel*.08)%18;
     seams.material instanceof THREE.LineBasicMaterial && (seams.material.opacity=.09+Math.sin(time*.55)*.035);
   };
