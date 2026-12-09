@@ -32,8 +32,8 @@ const PALETTES: Record<string, Palette> = {
 const clamp=(v:number,min:number,max:number)=>Math.max(min,Math.min(max,v));
 const laneX=(lane:number)=> (lane-1)*4.25;
 
-function makeMaterial(color:number, emissive=0x000000, roughness=0.72) {
-  return new THREE.MeshStandardMaterial({color,emissive,emissiveIntensity:emissive?0.65:0,roughness,metalness:0.18});
+function makeMaterial(color:number, emissive=0x000000, roughness=0.72, metalness=0.18) {
+  return new THREE.MeshStandardMaterial({color,emissive,emissiveIntensity:emissive?0.65:0,roughness,metalness});
 }
 
 function buildWorld(host:HTMLDivElement, presetId:string, callbacks:{
