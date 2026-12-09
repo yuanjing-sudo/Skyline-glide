@@ -6,53 +6,85 @@ This deploys the **whole Skyline Glide web app** to Cloud Run, including the Liv
 
 Create or select a Google Cloud project and enable billing. Cloud Run itself can scale to zero, but Google Cloud services and Gemini API usage may incur charges.
 
-Enable these APIs:
-
-- Cloud Run
-- Artifact Registry
-- Cloud Build
-- IAM Service Account Credentials
-- Secret Manager
-
-Create a Secret Manager secret named `skyline-glide-gemini-api-key` and add your Gemini API key as its latest version. Do not put the key in source code, a Vite variable, or a GitHub commit.
-
-Grant the deployment service account these roles (scope them to the project where possible):
-
-- Cloud Run Admin
-- Artifact Registry Writer
-- Service Account User
-- Service Usage Admin (only if the workflow needs to enable APIs)
-
-The service account also needs permission to build/push container images. The Cloud Build service account may need the standard Cloud Build service-agent permissions for your project.
-
-The Cloud Run runtime identity must be a dedicated service account. Create it and grant it access to the Gemini secret:
+Enable the required APIs (replace the project ID first):
 
 ```bash
 PROJECT_ID="your-project-id"
-RUNTIME_SA="skyline-glide-runtime"
-gcloud iam service-accounts create "$RUNTIME_SA" --project "$PROJECT_ID" --display-name="Skyline Glide Cloud Run runtime"
-gcloud secrets add-iam-policy-binding skyline-glide-gemini-api-key \
-  --project "$PROJECT_ID" \
-  --member="serviceAccount:$RUNTIME_SA@$PROJECT_ID.iam.gserviceaccount.com" \
-  --role="roles/secretmanager.secretAccessor"
+REGION="asia-northeast1"
+gcloud config set project "$PROJECT_ID"
+gcloud services enable \
+  run.googleapis.com \
+  artifactregistry.googleapis.com \
+  iam.googleapis.com \
+  iamcredentials.googleapis.com \
+  sts.googleapis.com \
+  secretmanager.googleapis.com
 ```
 
-If your project uses a custom Cloud Run runtime service account, grant `roles/secretmanager.secretAccessor` on the secret to that identity instead.
+Create the Gemini secret and enter the key without putting it in shell history or source control:
+
+```bash
+read -rsp "Gemini API key: " GEMINI_API_KEY
+echo
+gcloud secrets create skyline-glide-gemini-api-key --replication-policy=automatic 2>/dev/null || true
+printf '%s' "$GEMINI_API_KEY" | gcloud secrets versions add skyline-glide-gemini-api-key --data-file=-
+unset GEMINI_API_KEY
+```
+
+Create separate deployment and runtime identities:
+
+```bash
+gcloud iam service-accounts create skyline-glide-deployer --display-name="Skyline Glide GitHub deployer"
+gcloud iam service-accounts create skyline-glide-runtime --display-name="Skyline Glide Cloud Run runtime"
+DEPLOY_SA="skyline-glide-deployer@$PROJECT_ID.iam.gserviceaccount.com"
+RUNTIME_SA="skyline-glide-runtime@$PROJECT_ID.iam.gserviceaccount.com"
+
+gcloud projects add-iam-policy-binding "$PROJECT_ID" \
+  --member="serviceAccount:$DEPLOY_SA" --role="roles/run.admin"
+gcloud projects add-iam-policy-binding "$PROJECT_ID" \
+  --member="serviceAccount:$DEPLOY_SA" --role="roles/artifactregistry.writer"
+gcloud projects add-iam-policy-binding "$PROJECT_ID" \
+  --member="serviceAccount:$DEPLOY_SA" --role="roles/serviceusage.serviceUsageAdmin"
+gcloud iam service-accounts add-iam-policy-binding "$RUNTIME_SA" \
+  --member="serviceAccount:$DEPLOY_SA" --role="roles/iam.serviceAccountUser"
+gcloud secrets add-iam-policy-binding skyline-glide-gemini-api-key \
+  --member="serviceAccount:$RUNTIME_SA" --role="roles/secretmanager.secretAccessor"
+```
 
 ## 2. Configure GitHub Actions authentication
 
-Use Workload Identity Federation (recommended; no downloadable service-account key). Create a Workload Identity Pool and GitHub OIDC provider, restrict the provider to this repository, and allow the provider principal to impersonate the deployment service account.
+Use Workload Identity Federation (recommended; no downloadable service-account key). The following creates a GitHub OIDC trust restricted to this repository:
+
+```bash
+PROJECT_NUMBER="$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')"
+POOL_ID="github-actions"
+PROVIDER_ID="skyline-glide"
+gcloud iam workload-identity-pools create "$POOL_ID" \
+  --project="$PROJECT_ID" --location="global" \
+  --display-name="GitHub Actions"
+gcloud iam workload-identity-pools providers create-oidc "$PROVIDER_ID" \
+  --project="$PROJECT_ID" --location="global" \
+  --workload-identity-pool="$POOL_ID" \
+  --display-name="Skyline Glide repository" \
+  --issuer-uri="https://token.actions.githubusercontent.com" \
+  --attribute-mapping="google.subject=assertion.sub,attribute.repository=assertion.repository" \
+  --attribute-condition="assertion.repository == 'yuanjing-sudo/Skyline-glide'"
+gcloud iam service-accounts add-iam-policy-binding "$DEPLOY_SA" \
+  --project="$PROJECT_ID" \
+  --role="roles/iam.workloadIdentityUser" \
+  --member="principalSet://iam.googleapis.com/projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/$POOL_ID/attribute.repository/yuanjing-sudo/Skyline-glide"
+```
 
 In GitHub, open **Settings → Secrets and variables → Actions → New repository secret** and add:
 
 | Secret | Value |
 |---|---|
 | `GCP_PROJECT_ID` | Your Google Cloud project ID |
-| `GCP_WORKLOAD_IDENTITY_PROVIDER` | Full provider resource name: `projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/POOL/providers/PROVIDER` |
-| `GCP_SERVICE_ACCOUNT` | GitHub Actions deployment service account email |
-| `GCP_RUNTIME_SERVICE_ACCOUNT` | Dedicated Cloud Run runtime service account email |
+| `GCP_WORKLOAD_IDENTITY_PROVIDER` | `projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/github-actions/providers/skyline-glide` |
+| `GCP_SERVICE_ACCOUNT` | `skyline-glide-deployer@PROJECT_ID.iam.gserviceaccount.com` |
+| `GCP_RUNTIME_SERVICE_ACCOUNT` | `skyline-glide-runtime@PROJECT_ID.iam.gserviceaccount.com` |
 
-The workflow expects the Secret Manager secret `skyline-glide-gemini-api-key` and a dedicated runtime service account to exist before deployment. Grant the GitHub deployment service account `roles/iam.serviceAccountUser` on that runtime service account. Add the runtime service account email as the GitHub Actions secret `GCP_RUNTIME_SERVICE_ACCOUNT` (for example, `skyline-glide-runtime@YOUR_PROJECT_ID.iam.gserviceaccount.com`).
+The workflow expects the Secret Manager secret and both service accounts to exist before deployment. Keep the Gemini key only in Secret Manager. Never add it as a GitHub Actions variable or a `VITE_*` variable.
 
 ## 3. Deploy
 
