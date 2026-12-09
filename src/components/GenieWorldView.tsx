@@ -296,7 +296,7 @@ export function GenieWorldView({onBackToArcade}: GenieWorldViewProps) {
 
               <div className="mt-7 flex items-center justify-between gap-3">
                 <div className="text-[11px] font-bold uppercase tracking-[0.2em] text-slate-400">Choose your universe</div>
-                <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[10px] text-slate-400">6 environments</span>
+                <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[10px] text-slate-400">{LIVE_WORLD_PRESETS.length} environments</span>
               </div>
 
               <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -311,7 +311,7 @@ export function GenieWorldView({onBackToArcade}: GenieWorldViewProps) {
                       disabled={status === 'connecting'}
                       className={`group relative min-h-[94px] overflow-hidden rounded-2xl border p-3 text-left transition-all ${selected ? 'border-cyan-300/70 bg-cyan-300/10 ring-1 ring-cyan-300/20' : 'border-white/10 bg-white/[0.035] hover:border-white/25 hover:bg-white/[0.07]'}`}
                     >
-                      <div className={`absolute inset-0 bg-gradient-to-br ${swatches[index]} opacity-80`} />
+                      <div className={`absolute inset-0 bg-gradient-to-br ${swatches[index % swatches.length]} opacity-80`} />
                       <div className="relative flex h-full flex-col justify-between">
                         <div className="flex items-center justify-between">
                           <span className="text-[9px] font-bold uppercase tracking-[0.22em] text-slate-400">WORLD 0{index + 1}</span>
