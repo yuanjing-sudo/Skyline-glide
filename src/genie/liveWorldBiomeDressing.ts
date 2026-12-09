@@ -15,7 +15,9 @@ type LayerSpec = {
   rx?:(i:number)=>number;
   ry?:(i:number)=>number;
   rz?:(i:number)=>number;
-  drift?:number;\n  wind?:number;\n};
+  drift?:number;
+  wind?:number;
+};
 
 type RuntimeLayer = {
   mesh:THREE.InstancedMesh;
@@ -42,7 +44,8 @@ const createLayer=(scene:THREE.Scene,spec:LayerSpec,random:()=>number):RuntimeLa
   mesh.receiveShadow=true;
   mesh.frustumCulled=false;
   const dummy=new THREE.Object3D();
-  const zValues=new Float32Array(spec.count);\n  const baseYaw=new Float32Array(spec.count);
+  const zValues=new Float32Array(spec.count);
+  const baseYaw=new Float32Array(spec.count);
   for(let i=0;i<spec.count;i++){
     const x=spec.x(i),y=spec.y(i),z=spec.z(i);
     zValues[i]=z;
@@ -64,7 +67,9 @@ const createLayer=(scene:THREE.Scene,spec:LayerSpec,random:()=>number):RuntimeLa
         zValues[i]+=travel*(spec.drift??.78);
         if(zValues[i]>24)zValues[i]-=300+random()*34;
         mesh.getMatrixAt(i,dummy.matrix);
-        dummy.matrix.decompose(dummy.position,dummy.quaternion,dummy.scale);\n        dummy.position.z=zValues[i];\n        if(spec.wind){dummy.rotation.set(0,baseYaw[i]+Math.sin(time*1.25+dummy.position.x*.035+dummy.position.z*.025)*spec.wind,0);}
+        dummy.matrix.decompose(dummy.position,dummy.quaternion,dummy.scale);
+        dummy.position.z=zValues[i];
+        if(spec.wind){dummy.rotation.set(0,baseYaw[i]+Math.sin(time*1.25+dummy.position.x*.035+dummy.position.z*.025)*spec.wind,0);}
         dummy.updateMatrix();
         mesh.setMatrixAt(i,dummy.matrix);
       }
