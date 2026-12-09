@@ -219,10 +219,9 @@ export function GenieWorldView({onBackToArcade}:GenieWorldViewProps) {
   const [best,setBest]=useState(()=>Number(localStorage.getItem('skyline-live-best')||0));
   const activePreset=LIVE_WORLD_PRESETS.find(p=>p.id===selectedPreset)??LIVE_WORLD_PRESETS[0];
 
-  const finish=useCallback(()=>{setEnded(true);setRunning(false);},[]);
   useEffect(()=>{
     if(!running||!mountRef.current)return;
-    const engine=buildWorld(mountRef.current,selectedPreset,(d,s,v,c)=>{setDistance(d);setScore(s);setSpeed(v);setShards(c);});
+    const engine=buildWorld(mountRef.current,selectedPreset,{onStats:(d,s,v,c)=>{setDistance(d);setScore(s);setSpeed(v);setShards(c);},onEnd:()=>setEnded(true)});
     engineRef.current=engine;engine.pause(paused);
     return()=>{engine.dispose();engineRef.current=null;};
   },[running,selectedPreset]);
