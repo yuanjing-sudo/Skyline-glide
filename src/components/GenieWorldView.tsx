@@ -1,6 +1,7 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
 import * as THREE from 'three';
 import {buildBiomeEnvironment} from '../genie/liveWorldBiomeEngine';
+import {buildCinematicTerrain} from '../genie/liveWorldCinematicRenderer';
 import {
   ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, Compass,
   Gauge, Keyboard, Pause, Play, RotateCcw, Sparkles, Square,
@@ -76,6 +77,7 @@ function buildWorld(host:HTMLDivElement, presetId:string, callbacks:{
   road.position.set(0,-0.35,-80); road.receiveShadow=true; scene.add(road);
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(700,700),matGround);
   ground.rotation.x=-Math.PI/2; ground.position.set(0,-0.62,-100); ground.receiveShadow=true; scene.add(ground);
+  const cinematicTerrain=buildCinematicTerrain(scene,palette.glow,palette.ground,palette.accent);
 
   // Repeating lane guides and luminous edge rails.
   const moving:THREE.Object3D[]=[];
@@ -265,6 +267,7 @@ function buildWorld(host:HTMLDivElement, presetId:string, callbacks:{
     glowLight.intensity=pulse>0?65:30;
     const travel=speed*dt*0.34;
     biomeEnvironment.update(elapsed,dt,travel);
+    cinematicTerrain.update(elapsed,dt);
     for(const dash of moving){dash.position.z+=travel;if(dash.position.z>12)dash.position.z-=229;}
     for(const group of scenery){group.position.z+=travel*0.8;if(group.position.z>22)group.position.z=-260-Math.random()*45;}
     for(const item of items){
@@ -285,7 +288,7 @@ function buildWorld(host:HTMLDivElement, presetId:string, callbacks:{
   animate();
   return {
     pause:(value:boolean)=>{paused=value;clock.getDelta();},
-    dispose:()=>{cancelAnimationFrame(frame);window.removeEventListener('resize',resize);window.removeEventListener('keydown',onDown);window.removeEventListener('keyup',onUp);biomeEnvironment.dispose();deckEdgeMat.dispose();deckLightMat.dispose();deckDarkMat.dispose();renderer.dispose();scene.traverse(o=>{const m=o as THREE.Mesh;if(m.geometry)m.geometry.dispose();if(m.material){const materials=Array.isArray(m.material)?m.material:[m.material];materials.forEach(v=>v.dispose());}});if(renderer.domElement.parentElement===host)host.removeChild(renderer.domElement);},
+    dispose:()=>{cancelAnimationFrame(frame);window.removeEventListener('resize',resize);window.removeEventListener('keydown',onDown);window.removeEventListener('keyup',onUp);biomeEnvironment.dispose();cinematicTerrain.dispose();deckEdgeMat.dispose();deckLightMat.dispose();deckDarkMat.dispose();renderer.dispose();scene.traverse(o=>{const m=o as THREE.Mesh;if(m.geometry)m.geometry.dispose();if(m.material){const materials=Array.isArray(m.material)?m.material:[m.material];materials.forEach(v=>v.dispose());}});if(renderer.domElement.parentElement===host)host.removeChild(renderer.domElement);},
   };
 }
 
