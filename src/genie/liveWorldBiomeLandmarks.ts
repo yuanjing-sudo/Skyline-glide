@@ -114,9 +114,10 @@ export function buildBiomeLandmarks(
       }
     }else if(kind==='ice'){
       for(let i=0;i<5;i++){
-        const peak=new THREE.Mesh(new THREE.ConeGeometry(2.4+random()*2,16+random()*15,6,5),i%2?paleMat:stoneMat);
+        const peakHeight=16+random()*15;
+        const peak=new THREE.Mesh(new THREE.ConeGeometry(2.4+random()*2,peakHeight,6,5),i%2?paleMat:stoneMat);
         peak.position.set((i-2)*3,8+random()*4,(random()-.5)*4);peak.castShadow=true;root.add(peak);
-        const iceLine=box(.12,peak.geometry.parameters.height*.72,.14,peak.position.x+.4,peak.position.y,peak.position.z+1,glowMat);
+        const iceLine=box(.12,peakHeight*.72,.14,peak.position.x+.4,peak.position.y,peak.position.z+1,glowMat);
         iceLine.rotation.z=.18;
       }
       for(let i=0;i<12;i++){
@@ -126,10 +127,11 @@ export function buildBiomeLandmarks(
       const arch=torus(7,.65,0,10,0,paleMat);arch.scale.set(1.5,1,1);arch.rotation.x=Math.PI/2;
     }else if(kind==='lava'){
       for(let i=0;i<7;i++){
-        const pillar=cylinder(1.1+random()*1.5,2+random()*2,18+random()*16,(i-3)*3,9,0,darkMat,6);
+        const pillarHeight=18+random()*16;
+        const pillar=cylinder(1.1+random()*1.5,2+random()*2,pillarHeight,(i-3)*3,9,0,darkMat,6);
         pillar.rotation.z=(random()-.5)*.16;
         const seam=box(.16,12,.18,pillar.position.x+.8,7,.9,glowMat);seam.rotation.z=.12;
-        const cap=cylinder(1.7,2.1,.6,pillar.position.x,pillar.geometry.parameters.height+8,0,stoneMat,6);
+        const cap=cylinder(1.7,2.1,.6,pillar.position.x,pillarHeight+8,0,stoneMat,6);
         for(let j=0;j<3;j++){
           const ember=sphere(.18+random()*.22,pillar.position.x+(random()-.5)*3,4+random()*15,(random()-.5)*3,accentMat,1);spin.push(ember);
         }
