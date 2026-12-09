@@ -40,6 +40,37 @@ async function startServer() {
   const app = express();
   // Cloud Run terminates TLS at its proxy; trust one proxy hop for client IP rate limits.
   app.set('trust proxy', 1);
+
+  // GitHub Pages is a separate origin from Cloud Run. Handle browser CORS
+  // preflight explicitly; without this, OPTIONS can be rejected before the
+  // actual POST reaches /api/genie/session (often surfaced as HTTP 405).
+  const allowedOrigins = new Set([
+    'https://yuanjing-sudo.github.io',
+    ...(process.env.CORS_ALLOWED_ORIGINS ?? '')
+      .split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean),
+  ]);
+  app.use((req, res, next) => {
+    const origin = req.headers.origin;
+    if (origin && allowedOrigins.has(origin)) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Vary', 'Origin');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+      res.setHeader('Access-Control-Max-Age', '600');
+    }
+    if (req.method === 'OPTIONS') {
+      if (origin && !allowedOrigins.has(origin)) {
+        res.status(403).json({error: 'This website origin is not allowed to use the Live World API.'});
+        return;
+      }
+      res.status(204).end();
+      return;
+    }
+    next();
+  });
+
   app.use(express.json({limit: '1mb'}));
 
   // Basic per-instance protection for the public, billable session-creation endpoint.
@@ -50,6 +81,11 @@ async function startServer() {
 
   app.get('/api/health', (_req, res) => {
     res.json({ok: true});
+  });
+
+  app.get('/api/genie/session', (_req, res) => {
+    res.setHeader('Allow', 'POST, OPTIONS');
+    res.status(405).json({error: 'Use POST to create a Live World session. The API is available at this route.'});
   });
 
   app.post('/api/genie/session', async (req, res) => {
