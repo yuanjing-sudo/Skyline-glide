@@ -44,13 +44,13 @@ function buildWorld(host:HTMLDivElement, presetId:string, callbacks:{
   const scene=new THREE.Scene();
   scene.background=new THREE.Color(palette.sky);
   scene.fog=new THREE.Fog(palette.fog,42,190);
-  const camera=new THREE.PerspectiveCamera(66,1,0.1,320);
-  camera.position.set(0,7.2,13.5);
+  const camera=new THREE.PerspectiveCamera(60,1,0.1,420);
+  camera.position.set(0,6.6,12.4);
   const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
   renderer.domElement.style.width='100%';
   renderer.domElement.style.height='100%';
   renderer.domElement.style.display='block';
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.8));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -58,9 +58,11 @@ function buildWorld(host:HTMLDivElement, presetId:string, callbacks:{
   renderer.toneMappingExposure=1.12;
   host.appendChild(renderer.domElement);
 
-  scene.add(new THREE.HemisphereLight(0xc7eaff,0x263047,2.0));
+  scene.add(new THREE.HemisphereLight(0xc7eaff,0x263047,1.45));
+  const cinematicFill=new THREE.DirectionalLight(palette.glow,1.15);cinematicFill.position.set(18,10,-24);scene.add(cinematicFill);
+  const rimLight=new THREE.DirectionalLight(palette.accent,1.35);rimLight.position.set(-16,8,18);scene.add(rimLight);
   const sun=new THREE.DirectionalLight(0xffffff,2.5);
-  sun.position.set(-12,24,10); sun.castShadow=true; sun.shadow.mapSize.set(1024,1024); scene.add(sun);
+  sun.position.set(-12,24,10); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); sun.shadow.camera.left=-42;sun.shadow.camera.right=42;sun.shadow.camera.top=42;sun.shadow.camera.bottom=-42;sun.shadow.bias=-0.00018;sun.shadow.radius=4;scene.add(sun);
   const glowLight=new THREE.PointLight(palette.glow,30,65); glowLight.position.set(0,9,-30); scene.add(glowLight);
   const biomeEnvironment=buildBiomeEnvironment(scene,palette.landmark,palette.glow,palette.accent,palette.ground);
 
@@ -275,7 +277,7 @@ function buildWorld(host:HTMLDivElement, presetId:string, callbacks:{
       if(item.z>13){resetItem(item,-180-Math.random()*65);item.mesh.visible=true;}
     }
     camera.position.x=THREE.MathUtils.damp(camera.position.x,playerX*0.24,2.5,dt);
-    camera.position.y=7.2+jumpHeight*0.18;camera.lookAt(playerX*0.16,1.4,-15);
+    camera.position.y=6.6+jumpHeight*0.18;camera.lookAt(playerX*0.16,1.45,-17);
     score+=Math.floor(speed*dt*0.35);
     if(elapsed-lastHud>0.16){callbacks.onStats(Math.floor(distance),score,Math.round(speed),shards);lastHud=elapsed;}
     renderer.render(scene,camera);
