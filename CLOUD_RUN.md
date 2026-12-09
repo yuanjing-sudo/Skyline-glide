@@ -100,14 +100,27 @@ The workflow expects the Secret Manager secret and both service accounts to exis
 
 The workflow builds the Docker image, pushes it to Artifact Registry, deploys the service publicly, and connects the Gemini key from Secret Manager at runtime.
 
-## 4. Verify
+## 4. Connect GitHub Pages (optional)
 
-Open these endpoints on the deployed service:
+The simplest setup is to use the Cloud Run URL directly: open the deployed `https://...run.app` app and Live World uses its same-origin API.
+
+If you want the GitHub Pages site to launch Live World through Cloud Run:
+
+1. Copy the Cloud Run service URL from the deploy workflow output (for example, `https://skyline-glide-xxxxx-an.a.run.app`).
+2. In the GitHub repository, open **Settings → Secrets and variables → Actions → Variables**.
+3. Create a repository variable named `VITE_GENIE_API_BASE` with the full Cloud Run URL. Do not add a trailing slash.
+4. Re-run the **Build and deploy Skyline Glide to GitHub Pages** workflow so the frontend is rebuilt with that API URL.
+
+The Express backend now handles CORS preflight requests from `https://yuanjing-sudo.github.io`. The Pages workflow reads the repository variable during its build. Without this variable, the Pages app calls its own static origin and cannot create sessions.
+
+## 5. Verify
+
+Open these endpoints on the deployed Cloud Run service:
 
 - `/` — Skyline Glide app
 - `/api/health` — should return `{"ok":true}`
 
-Then open Live World and launch a session. A successful health check only verifies the web service; a real Live World launch also depends on Gemini API access, billing/quota, and model availability for the key.
+The health endpoint verifies the web service. A real Live World launch also depends on Gemini API access, billing/quota, and model availability for the key. If launch fails, check the Cloud Run request logs for `POST /api/genie/session` and the browser console/network panel for any failed `OPTIONS` preflight request.
 
 ## 5. Costs and security notes
 
