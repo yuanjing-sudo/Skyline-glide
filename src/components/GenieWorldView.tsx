@@ -89,6 +89,51 @@ function buildWorld(host:HTMLDivElement, presetId:string, callbacks:{
     rail.position.set(x,-0.04,-80); scene.add(rail);
   }
 
+  // Cinematic route kit: layered deck, structural ribs, light channels and repeating portal gates.
+  const deckEdgeMat=makeMaterial(0x25384d,0x071522,0.38,0.72);
+  const deckLightMat=makeMaterial(palette.glow,palette.glow,0.24,0.5);
+  const deckDarkMat=makeMaterial(0x080f1d,0x02060b,0.82,0.25);
+  for(const side of [-1,1]){
+    const shoulder=new THREE.Mesh(new THREE.BoxGeometry(1.05,.22,240),deckEdgeMat);
+    shoulder.position.set(side*6.35,-.08,-80);scene.add(shoulder);
+    const lightChannel=new THREE.Mesh(new THREE.BoxGeometry(.09,.06,240),deckLightMat);
+    lightChannel.position.set(side*5.82,.02,-80);scene.add(lightChannel);
+    for(let i=0;i<18;i++){
+      const rib=new THREE.Mesh(new THREE.BoxGeometry(.16,.16,1.15),deckEdgeMat);
+      rib.position.set(side*6.15,-.48,-i*13.2-3);scene.add(rib);moving.push(rib);
+    }
+    for(let i=0;i<12;i++){
+      const pylon=new THREE.Group();pylon.position.set(side*8.2,0,-i*21-14);
+      const leg=new THREE.Mesh(new THREE.CylinderGeometry(.12,.28,7,8),deckEdgeMat);
+      leg.position.y=-2.7;pylon.add(leg);
+      const cap=new THREE.Mesh(new THREE.OctahedronGeometry(.42,1),deckLightMat);
+      cap.position.y=.9;pylon.add(cap);scene.add(pylon);moving.push(pylon);
+    }
+  }
+  for(let i=0;i<10;i++){
+    const gate=new THREE.Group();gate.position.set(0,0,-i*24-10);
+    const arch=new THREE.Mesh(new THREE.TorusGeometry(7.25,.16,10,64,Math.PI),matTrim);
+    arch.position.y=1.2;arch.rotation.z=Math.PI;gate.add(arch);
+    const left=new THREE.Mesh(new THREE.BoxGeometry(.32,4.2,.42),deckEdgeMat);left.position.set(-7.1,1.8,0);gate.add(left);
+    const right=left.clone();right.position.x=7.1;gate.add(right);
+    const header=new THREE.Mesh(new THREE.BoxGeometry(8.5,.24,.65),deckLightMat);header.position.y=4.0;gate.add(header);
+    for(let side=-1;side<=1;side+=2){
+      const lamp=new THREE.Mesh(new THREE.SphereGeometry(.24,12,10),matAccent);
+      lamp.position.set(side*6.8,3.9,.35);gate.add(lamp);
+    }
+    scene.add(gate);moving.push(gate);
+  }
+  // Fine lane inlays and reflective centre spine.
+  for(let i=0;i<40;i++){
+    const z=-i*6-2;
+    const spine=new THREE.Mesh(new THREE.BoxGeometry(.035,.025,2.2),deckLightMat);
+    spine.position.set(0,-.105,z);scene.add(spine);moving.push(spine);
+    for(const x of [-4.25,4.25]){
+      const marker=new THREE.Mesh(new THREE.BoxGeometry(.055,.025,1.1),matAccent);
+      marker.position.set(x,-.105,z);scene.add(marker);moving.push(marker);
+    }
+  }
+
   // Horizon scenery: distinct silhouettes make each biome immediately recognisable.
   const scenery:THREE.Group[]=[];
   const addScenery=(side:number,z:number)=>{
@@ -206,7 +251,7 @@ function buildWorld(host:HTMLDivElement, presetId:string, callbacks:{
   animate();
   return {
     pause:(value:boolean)=>{paused=value;clock.getDelta();},
-    dispose:()=>{cancelAnimationFrame(frame);window.removeEventListener('resize',resize);window.removeEventListener('keydown',onDown);window.removeEventListener('keyup',onUp);biomeEnvironment.dispose();renderer.dispose();scene.traverse(o=>{const m=o as THREE.Mesh;if(m.geometry)m.geometry.dispose();if(m.material){const materials=Array.isArray(m.material)?m.material:[m.material];materials.forEach(v=>v.dispose());}});if(renderer.domElement.parentElement===host)host.removeChild(renderer.domElement);},
+    dispose:()=>{cancelAnimationFrame(frame);window.removeEventListener('resize',resize);window.removeEventListener('keydown',onDown);window.removeEventListener('keyup',onUp);biomeEnvironment.dispose();deckEdgeMat.dispose();deckLightMat.dispose();deckDarkMat.dispose();renderer.dispose();scene.traverse(o=>{const m=o as THREE.Mesh;if(m.geometry)m.geometry.dispose();if(m.material){const materials=Array.isArray(m.material)?m.material:[m.material];materials.forEach(v=>v.dispose());}});if(renderer.domElement.parentElement===host)host.removeChild(renderer.domElement);},
   };
 }
 
