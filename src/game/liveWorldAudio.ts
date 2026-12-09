@@ -1,4 +1,4 @@
-export type LiveWorldSoundEvent='collect'|'jump'|'boost'|'trick'|'pulse'|'crash'|'near-miss';
+export type LiveWorldSoundEvent='collect'|'jump'|'boost'|'trick'|'pulse'|'crash'|'near-miss'|'thunder';
 type Biome='neon-skyrail'|'sunset-coast'|'orbital'|'overgrown'|'arctic'|'volcanic'|'sky-garden'|'undersea'|'desert';
 
 const scales:Record<Biome,number[]> = {
@@ -181,9 +181,7 @@ export class LiveWorldAudio {
       case 'near-miss':
         this.note(520*variation,.12,.035,'triangle',master);
         this.note(780*variation,.15,.025,'sine',master);break;
-      case 'crash':
-        this.note(82,.48,.09,'sawtooth',master);
-        this.note(46,.62,.065,'sine',master);this.noiseBurst(.38,.045,240);break;
+      case 'crash':\n        this.note(82,.48,.09,'sawtooth',master);\n        this.note(46,.62,.065,'sine',master);this.noiseBurst(.38,.045,240);break;\n      case 'thunder':\n        this.note(38+Math.random()*12,1.45,.085,'sine',master);\n        this.note(54,1.05,.045,'triangle',master);this.noiseBurst(1.25,.075,105);break;
     }
   }
 
