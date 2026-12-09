@@ -209,6 +209,7 @@ export function GenieWorldView({onBackToArcade}:GenieWorldViewProps) {
   const engineRef=useRef<ReturnType<typeof buildWorld>|null>(null);
   const [selectedPreset,setSelectedPreset]=useState(LIVE_WORLD_PRESETS[0].id);
   const [running,setRunning]=useState(false);
+  const [runId,setRunId]=useState(0);
   const [paused,setPaused]=useState(false);
   const [ended,setEnded]=useState(false);
   const [distance,setDistance]=useState(0);
@@ -224,11 +225,11 @@ export function GenieWorldView({onBackToArcade}:GenieWorldViewProps) {
     const engine=buildWorld(mountRef.current,selectedPreset,{onStats:(d,s,v,c)=>{setDistance(d);setScore(s);setSpeed(v);setShards(c);},onEnd:()=>setEnded(true)});
     engineRef.current=engine;engine.pause(paused);
     return()=>{engine.dispose();engineRef.current=null;};
-  },[running,selectedPreset]);
+  },[running,selectedPreset,runId]);
   useEffect(()=>{engineRef.current?.pause(paused);},[paused,running]);
   useEffect(()=>{if(ended&&score>best){setBest(score);localStorage.setItem('skyline-live-best',String(score));}},[ended,score,best]);
 
-  const launch=()=>{setDistance(0);setScore(0);setSpeed(0);setShards(0);setEnded(false);setPaused(false);setRunning(true);};
+  const launch=()=>{setRunId(v=>v+1);setDistance(0);setScore(0);setSpeed(0);setShards(0);setEnded(false);setPaused(false);setRunning(true);};
   const exit=()=>{setRunning(false);setPaused(false);setEnded(false);onBackToArcade();};
   const touch=(code:string,down:boolean)=>{const event=new KeyboardEvent(down?'keydown':'keyup',{code,bubbles:true});window.dispatchEvent(event);};
 
