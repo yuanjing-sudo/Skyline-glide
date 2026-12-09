@@ -73,6 +73,8 @@ export function buildBiomeRelief(scene:THREE.Scene,kind:Kind,glow:number,accent:
   }
   const rand=seeded(kind.length*991+0xace);
   const ownedMaterials:THREE.Material[]=[];
+  const ownedGeometries:THREE.BufferGeometry[]=[];
+  const structures:THREE.Group[]=[];
   const accentMat=new THREE.MeshBasicMaterial({color:accent,transparent:true,opacity:.42,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false});
   const glowMat=new THREE.MeshStandardMaterial({color:glow,emissive:glow,emissiveIntensity:1.25,roughness:.28,metalness:.35});
   const tubes:THREE.Mesh[]=[];
@@ -129,14 +131,15 @@ export function buildBiomeRelief(scene:THREE.Scene,kind:Kind,glow:number,accent:
 
   // City districts receive layered facade fins and luminous aerial cable arcs.
   if(kind==='city'){
-    const facadeMat=new THREE.MeshStandardMaterial({color:0x193653,metalness:.72,roughness:.3});
+    const facadeMat=new THREE.MeshStandardMaterial({color:0x193653,metalness:.72,roughness:.3});ownedMaterials.push(facadeMat);
     const windowMat=new THREE.MeshBasicMaterial({color:0xffffff});
     ownedMaterials.push(windowMat);
-    const windowGeometry=new THREE.BoxGeometry(1,1,.045);
+    const windowGeometry=new THREE.BoxGeometry(1,1,.045);ownedGeometries.push(windowGeometry);
     for(let b=0;b<44;b++){
       const side=b%2?1:-1,x=side*(18+rand()*62),z=-rand()*290,h=9+rand()*32,w=2+rand()*4;
-      const tower=new THREE.Group();tower.position.set(x,-.5,z);scene.add(tower);
-      const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,w*.72),facadeMat);body.position.y=h/2;tower.add(body);
+      const tower=new THREE.Group();tower.position.set(x,-.5,z);scene.add(tower);structures.push(tower);
+      const bodyGeometry=new THREE.BoxGeometry(w,h,w*.72);ownedGeometries.push(bodyGeometry);
+      const body=new THREE.Mesh(bodyGeometry,facadeMat);body.position.y=h/2;tower.add(body);
       // Each tower batches hundreds of facade panes into one instanced draw call.
       const floors=Math.floor(h/1.3);
       const windows=new THREE.InstancedMesh(windowGeometry,windowMat,floors*12);
@@ -156,14 +159,15 @@ export function buildBiomeRelief(scene:THREE.Scene,kind:Kind,glow:number,accent:
       windows.count=paneIndex;windows.instanceMatrix.needsUpdate=true;
       if(windows.instanceColor)windows.instanceColor.needsUpdate=true;
       tower.add(windows);
-      const crown=new THREE.Mesh(new THREE.CylinderGeometry(.12,w*.35,2.2,7),glowMat);crown.position.y=h+1;tower.add(crown);
+      const crownGeometry=new THREE.CylinderGeometry(.12,w*.35,2.2,7);ownedGeometries.push(crownGeometry);
+      const crown=new THREE.Mesh(crownGeometry,glowMat);crown.position.y=h+1;tower.add(crown);
       if(b%4===0){
         const cable=makeRibbon([new THREE.Vector3(x,h*.62,z),new THREE.Vector3(x+side*8,h*.62+4,z-5),new THREE.Vector3(x+side*16,h*.62,z-12)],.045,glowMat);
         cable.userData.pulse=b;
       }
       moving.push({mesh:tower,z,speed:.82,phase:rand()*6.28});
     }
-    windowGeometry.dispose();
+    
   }
 
   // Crystal spires and volcanic columns use tapered curved segments and glowing seams.
@@ -206,6 +210,7 @@ export function buildBiomeRelief(scene:THREE.Scene,kind:Kind,glow:number,accent:
   };
   return {update,dispose:()=>{
     meshes.forEach(m=>{scene.remove(m);m.geometry.dispose();});material.dispose();
+    structures.forEach(g=>scene.remove(g));ownedGeometries.forEach(g=>g.dispose());
     tubes.forEach(o=>{scene.remove(o);o.geometry.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();});
     scene.remove(mote);mote.dispose();moteGeo.dispose();moteMat.dispose();accentMat.dispose();glowMat.dispose();
   }};
