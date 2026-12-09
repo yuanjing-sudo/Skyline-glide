@@ -193,7 +193,7 @@ export function GenieWorldView({onBackToArcade}: GenieWorldViewProps) {
         });
       } catch {
         throw new Error(
-          'The Live World server could not be reached. GitHub Pages only hosts the game files; deploy the backend to Cloud Run and set VITE_GENIE_API_BASE to its service URL, or open the Cloud Run version of Skyline Glide.',
+          'The Live World server could not be reached. Open the Cloudflare Pages deployment of Skyline Glide and check that the automatic deployment workflow has completed successfully.',
         );
       }
 
@@ -204,13 +204,13 @@ export function GenieWorldView({onBackToArcade}: GenieWorldViewProps) {
       } catch {
         throw new Error(
           response.status === 404
-            ? 'Live World API is not deployed on this website. GitHub Pages is static-only; connect a Cloud Run backend to enable generated worlds.'
-            : `Live World server returned an unexpected response (HTTP ${response.status}). Check the Cloud Run deployment.`,
+            ? 'Live World API is not deployed on this website. Open the Cloudflare Pages deployment, which hosts the game and its Live World API together.'
+            : `Live World server returned an unexpected response (HTTP ${response.status}). Check the Cloudflare Pages deployment.`,
         );
       }
 
       if (!response.ok || !payload.interactionId || !payload.authToken) {
-        throw new Error(payload.error || `Unable to create a Live World session (HTTP ${response.status}). Check the Cloud Run service and Gemini API configuration.`);
+        throw new Error(payload.error || `Unable to create a Live World session (HTTP ${response.status}). Check the Cloudflare Pages Function and Gemini API secret configuration.`);
       }
 
       const controller = await startGenieWorld(
