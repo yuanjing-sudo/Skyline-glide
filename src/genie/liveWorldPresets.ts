@@ -1,5 +1,3 @@
-import {CYBER_SKATE_WORLD_PROMPT} from './genieWorld';
-
 export interface LiveWorldPreset {
   id: string;
   name: string;
@@ -14,7 +12,7 @@ export const LIVE_WORLD_PRESETS: LiveWorldPreset[] = [
     name: 'Neon Skyrail',
     subtitle: 'Rain-soaked megacity',
     accent: 'cyan',
-    prompt: CYBER_SKATE_WORLD_PROMPT,
+    prompt: 'Endless neon cyber-city skyrail with luminous cyan lanes, rain-soaked glass towers, glowing signs and sweeping elevated turns.',
   },
   {
     id: 'sunset-coast',
