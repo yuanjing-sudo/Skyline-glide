@@ -29,7 +29,7 @@ const addMesh = (parent:THREE.Object3D, geometry:THREE.BufferGeometry, mat:THREE
   return mesh;
 };
 
-const makeGroup = (scene:THREE.Scene, x:number, y:number, z:number) => {
+const makeGroup = (scene:THREE.Object3D, x:number, y:number, z:number) => {
   const group = new THREE.Group();
   group.position.set(x,y,z);
   scene.add(group);
@@ -89,7 +89,7 @@ export function buildBiomeEnvironment(scene:THREE.Scene, kind:BiomeKind, glow:nu
   const groundMat = material(ground,0,0.92);
   const paleMat = material(0xb8d8df,0x274b62,0.45);
   const groups:THREE.Group[] = [];
-  const animated:THREE.Object3D[] = [];
+  const animated:THREE.Object3D[] = [];\n  const markAnimated=(object:THREE.Object3D)=>{object.userData.baseY=object.position.y;markAnimated(object);return object;};
   const particles:THREE.Points[] = [];
   const extraObjects:THREE.Object3D[] = [];
   const waterUniforms:{time:{value:number}}={time:{value:0}};
@@ -227,7 +227,7 @@ export function buildBiomeEnvironment(scene:THREE.Scene, kind:BiomeKind, glow:nu
       }
       if(i%4===0){
         const antenna=addMesh(g,new THREE.CylinderGeometry(.035,.09,7,6),accentMat,0,h+3,0);
-        animated.push(antenna);
+        markAnimated(antenna);
       }
     }
     addParticleField(420,0x6edfff,90,2,26,.12);
@@ -248,7 +248,7 @@ export function buildBiomeEnvironment(scene:THREE.Scene, kind:BiomeKind, glow:nu
     for(let i=0;i<18;i++){
       const g=add((rand()-.5)*46,rand()*2-1,-i*14-12);
       const wave=addMesh(g,new THREE.TorusGeometry(5+rand()*4,.07,5,36),glowMat,0,0,0,1,.3,1);
-      wave.rotation.x=Math.PI/2; animated.push(wave);
+      wave.rotation.x=Math.PI/2; markAnimated(wave);
     }
     addParticleField(300,0xffe2b0,100,-1,12,.16);
   } else if(kind==='space'){
@@ -256,12 +256,12 @@ export function buildBiomeEnvironment(scene:THREE.Scene, kind:BiomeKind, glow:nu
       const side=i%2?1:-1,g=add(side*(19+rand()*27),4+rand()*18,-i*13-22);
       const radius=2+rand()*3;
       const ring=addMesh(g,new THREE.TorusGeometry(radius,.24,10,48),glowMat,0,0,0,1,1,.35);
-      ring.rotation.x=Math.PI/2; animated.push(ring);
+      ring.rotation.x=Math.PI/2; markAnimated(ring);
       addMesh(g,new THREE.SphereGeometry(.9+rand()*1.2,18,14),accentMat,0,0,0);
       for(let m=0;m<4;m++){
         const moon=addMesh(g,new THREE.SphereGeometry(.18+rand()*.24,10,8),paleMat,
           Math.cos(m*Math.PI/2)*radius*1.6,Math.sin(m*Math.PI/2)*radius*1.6,0);
-        animated.push(moon);
+        markAnimated(moon);
       }
     }
     addParticleField(1300,0xc9d5ff,180,-35,65,.09);
@@ -278,7 +278,7 @@ export function buildBiomeEnvironment(scene:THREE.Scene, kind:BiomeKind, glow:nu
         for(let f=0;f<3;f++){
           const flower=addMesh(g,new THREE.TorusGeometry(.65+rand()*.4,.12,7,18),accentMat,
             (rand()-.5)*3,5+f*2,(rand()-.5)*2);
-          flower.rotation.x=Math.PI/2; animated.push(flower);
+          flower.rotation.x=Math.PI/2; markAnimated(flower);
           addMesh(g,new THREE.SphereGeometry(.22,10,8),glowMat,flower.position.x,flower.position.y,flower.position.z);
         }
       } else {
@@ -306,7 +306,7 @@ export function buildBiomeEnvironment(scene:THREE.Scene, kind:BiomeKind, glow:nu
     for(let i=0;i<16;i++){
       const g=add((rand()-.5)*80,rand()*25+5,-i*17-10);
       const aurora=addMesh(g,new THREE.TorusGeometry(7+rand()*9,.12,8,60),accentMat,0,0,0,1,1,.12);
-      aurora.rotation.x=Math.PI/2; animated.push(aurora);
+      aurora.rotation.x=Math.PI/2; markAnimated(aurora);
     }
     addParticleField(900,0xe2faff,95,0,30,.11);
   } else if(kind==='lava'){
@@ -342,7 +342,7 @@ export function buildBiomeEnvironment(scene:THREE.Scene, kind:BiomeKind, glow:nu
     for(let i=0;i<10;i++){
       const g=add((rand()-.5)*80,rand()*24+3,-i*25-20);
       const ray=addMesh(g,new THREE.SphereGeometry(2.8,18,12),paleMat,0,0,0,1.8,.18,1);
-      ray.rotation.z=(rand()-.5)*.4; animated.push(ray);
+      ray.rotation.z=(rand()-.5)*.4; markAnimated(ray);
       for(const side of [-1,1]) addMesh(g,new THREE.BoxGeometry(.2,.1,4),accentMat,side*5,-.2,0,1,1,1);
     }
     addParticleField(1100,0x8defff,100,0,30,.12);
@@ -374,7 +374,7 @@ export function buildBiomeEnvironment(scene:THREE.Scene, kind:BiomeKind, glow:nu
     addMesh(landmark,new THREE.TorusGeometry(8,.28,10,64),accentMat,0,32,0,1,1,.16);
     for(let level=0;level<7;level++){
       const ring=addMesh(landmark,new THREE.TorusGeometry(4+level*.9,.12,8,48),accentMat,0,8+level*6,0,1,1,.3);
-      ring.rotation.x=Math.PI/2;animated.push(ring);
+      ring.rotation.x=Math.PI/2;markAnimated(ring);
     }
     for(let side=-1;side<=1;side+=2){
       const towerGroup=makeGroup(landmark,side*13,0,0);tower(towerGroup,28,6,6, darkMat);
@@ -396,7 +396,7 @@ export function buildBiomeEnvironment(scene:THREE.Scene, kind:BiomeKind, glow:nu
     addMesh(landmark,new THREE.SphereGeometry(20.8,48,36),material(0x63c9ff,0x2a8fff,.28,.25),-18,26,-12).scale.setScalar(1.015);
     for(let i=0;i<4;i++){
       const station=addMesh(landmark,new THREE.TorusGeometry(3+i*.7,.18,8,48),accentMat,24+i*4,18+i*5,-10,1,1,.35);
-      station.rotation.x=Math.PI/2;animated.push(station);
+      station.rotation.x=Math.PI/2;markAnimated(station);
     }
     planet.rotation.y=.2;
   } else if(kind==='forest'){
@@ -455,11 +455,11 @@ export function buildBiomeEnvironment(scene:THREE.Scene, kind:BiomeKind, glow:nu
     }
     const eyeMat=material(0x061a2b,0,0.25);
     for(let side=-1;side<=1;side+=2) addMesh(whale,new THREE.SphereGeometry(.32,12,8),eyeMat,side*15,1,3);
-    animated.push(whale);
+    markAnimated(whale);
     for(let i=0;i<12;i++){
       const ray=addMesh(landmark,new THREE.TorusGeometry(4+i*1.5,.08,6,36),glowMat,
         (rand()-.5)*40,rand()*24,-15-rand()*20,1,1,.22);
-      ray.rotation.x=Math.PI/2;animated.push(ray);
+      ray.rotation.x=Math.PI/2;markAnimated(ray);
     }
   } else if(kind==='desert'){
     for(let side=-1;side<=1;side+=2){
@@ -467,7 +467,7 @@ export function buildBiomeEnvironment(scene:THREE.Scene, kind:BiomeKind, glow:nu
       monolith.rotation.z=side*.08;
       addMesh(landmark,new THREE.BoxGeometry(7.2,.22,5.2),accentMat,side*15,43,0);
       const portal=addMesh(landmark,new THREE.TorusGeometry(8,.42,10,48),glowMat,side*15,24,-2,1,1,.24);
-      portal.rotation.y=Math.PI/2;animated.push(portal);
+      portal.rotation.y=Math.PI/2;markAnimated(portal);
     }
     addMesh(landmark,new THREE.SphereGeometry(8,32,24),accentMat,0,39,-12);
   }
@@ -476,7 +476,7 @@ export function buildBiomeEnvironment(scene:THREE.Scene, kind:BiomeKind, glow:nu
   for(let i=0;i<14;i++){
     const side=i%2?1:-1,g=add(side*(9.5+rand()*2),2+rand()*7,-i*19-18);
     const beacon=addMesh(g,new THREE.OctahedronGeometry(.42,1),glowMat,0,0,0);
-    animated.push(beacon);
+    markAnimated(beacon);
     addMesh(g,new THREE.TorusGeometry(.8,.045,6,20),accentMat,0,0,0,1,1,.5).rotation.x=Math.PI/2;
   }
 
@@ -485,7 +485,7 @@ export function buildBiomeEnvironment(scene:THREE.Scene, kind:BiomeKind, glow:nu
       for(let i=0;i<animated.length;i++){
         const object=animated[i];
         object.rotation.y+=delta*(.25+(i%5)*.08);
-        object.position.y+=Math.sin(time*1.2+i)*delta*.12;
+        object.position.y=(object.userData.baseY as number ?? object.position.y)+Math.sin(time*1.2+i)*.22;
       }
       for(const group of groups){
         group.position.z+=travel*.78;
