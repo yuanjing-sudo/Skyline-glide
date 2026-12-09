@@ -36,6 +36,51 @@ const makeGroup = (scene:THREE.Scene, x:number, y:number, z:number) => {
   return group;
 };
 
+const addFacadeGrid = (parent:THREE.Object3D, width:number, height:number, depth:number,
+  rows:number, columns:number, mat:THREE.Material) => {
+  const geometry=new THREE.BoxGeometry(Math.max(.08,width/(columns*2.8)),Math.max(.08,height/(rows*2.8)),.055);
+  const count=rows*columns*2;
+  const windows=new THREE.InstancedMesh(geometry,mat,count);
+  const dummy=new THREE.Object3D();
+  let index=0;
+  for(let face=0;face<2;face++) for(let row=0;row<rows;row++) for(let col=0;col<columns;col++){
+    const x=-width/2+(col+.5)*width/columns;
+    const y=.8+(row+.5)*(height-.8)/rows;
+    dummy.position.set(x,y,face===0?depth/2+.04:-depth/2-.04);
+    dummy.scale.set(1,0.8,1); dummy.updateMatrix(); windows.setMatrixAt(index++,dummy.matrix);
+  }
+  windows.count=index; windows.instanceMatrix.needsUpdate=true; parent.add(windows);
+  const sideGeometry=new THREE.BoxGeometry(.055,Math.max(.08,height/(rows*2.8)),Math.max(.08,depth/(Math.max(2,Math.floor(columns/2))*2.8)));
+  const sideWindows=new THREE.InstancedMesh(sideGeometry,mat,rows*Math.max(2,Math.floor(columns/2))*2);
+  index=0;
+  const sideCols=Math.max(2,Math.floor(columns/2));
+  for(const face of [-1,1]) for(let row=0;row<rows;row++) for(let col=0;col<sideCols;col++){
+    dummy.position.set(face*(width/2+.04),.8+(row+.5)*(height-.8)/rows,-depth/2+(col+.5)*depth/sideCols);
+    dummy.updateMatrix(); sideWindows.setMatrixAt(index++,dummy.matrix);
+  }
+  sideWindows.count=index; sideWindows.instanceMatrix.needsUpdate=true; parent.add(sideWindows);
+};
+
+const addRidge = (parent:THREE.Object3D, width:number, height:number, depth:number, mat:THREE.Material) => {
+  const edge=addMesh(parent,new THREE.BoxGeometry(width+.22,.18,depth+.22),mat,0,height+.08,0);
+  edge.castShadow=false;
+  for(const x of [-width*.36,0,width*.36]){
+    const antenna=addMesh(parent,new THREE.CylinderGeometry(.035,.09,1.8,7),mat,x,height+.95,0);
+    antenna.rotation.z=(x/width)*-.16;
+  }
+};
+
+const deformRock = (geometry:THREE.BufferGeometry, rand:()=>number, strength:number) => {
+  const position=geometry.getAttribute('position') as THREE.BufferAttribute;
+  for(let i=0;i<position.count;i++){
+    const x=position.getX(i),y=position.getY(i),z=position.getZ(i);
+    const n=(rand()-.5)*strength;
+    position.setXYZ(i,x*(1+n),y*(1+n*.8),z*(1+n));
+  }
+  geometry.computeVertexNormals();
+  return geometry;
+};
+
 export function buildBiomeEnvironment(scene:THREE.Scene, kind:BiomeKind, glow:number, accent:number, ground:number):BiomeRuntime {
   const rand = seeded(kind.split('').reduce((n,c)=>n+c.charCodeAt(0),17));
   const glowMat = material(glow,glow,0.3,0.45);
@@ -64,17 +109,36 @@ export function buildBiomeEnvironment(scene:THREE.Scene, kind:BiomeKind, glow:nu
   };
   const tower = (g:THREE.Group, h:number, w:number, d:number, tint?:THREE.Material) => {
     addMesh(g,new THREE.BoxGeometry(w,h,d),tint??darkMat,0,h/2,0);
+    addFacadeGrid(g,w,h,d,Math.max(4,Math.floor(h/2.2)),Math.max(3,Math.floor(w/1.15)),glowMat);
     for(let floor=1;floor<Math.floor(h/2);floor++){
-      const strip=addMesh(g,new THREE.BoxGeometry(w*.86,.055,d+.025),floor%3===0?accentMat:glowMat,0,floor*2, d/2+.025);
+      const strip=addMesh(g,new THREE.BoxGeometry(w*1.025,.075,d*1.025),floor%3===0?accentMat:glowMat,0,floor*2,0);
       strip.castShadow=false;
     }
-    addMesh(g,new THREE.BoxGeometry(w*.18,h*.18,.08),accentMat,0,h*.88,d/2+.06);
+    addRidge(g,w,h,d,accentMat);
+    addMesh(g,new THREE.BoxGeometry(w*.42,h*.12,.1),accentMat,0,h*.82,d/2+.08);
+    if(h>22){
+      const crown=addMesh(g,new THREE.CylinderGeometry(.18,.42,Math.min(7,h*.2),8),glowMat,0,h+3,0);
+      crown.rotation.z=.04;
+      addMesh(g,new THREE.TorusGeometry(w*.36,.09,7,28),accentMat,0,h+5,0,1,1,.28);
+    }
   };
   const tree = (g:THREE.Group, height:number, crownColor?:THREE.Material) => {
-    addMesh(g,new THREE.CylinderGeometry(.18,.48,height*.48,7),darkMat,0,height*.24,0);
-    for(let layer=0;layer<4;layer++){
-      const crown=addMesh(g,new THREE.IcosahedronGeometry(height*(.22-layer*.018),1),crownColor??groundMat,
-        (rand()-.5)*.45,height*.48+layer*height*.13,(rand()-.5)*.45,1,1.12,1);
+    addMesh(g,new THREE.CylinderGeometry(.12,.62,height*.52,9),darkMat,0,height*.26,0);
+    for(let root=0;root<5;root++){
+      const a=root*Math.PI*2/5;
+      const buttress=addMesh(g,new THREE.CylinderGeometry(.035,.2,height*.28,6),darkMat,
+        Math.cos(a)*.62,height*.12,Math.sin(a)*.62);
+      buttress.rotation.z=Math.cos(a)*-.48; buttress.rotation.x=Math.sin(a)*.48;
+    }
+    for(let branch=0;branch<5;branch++){
+      const a=branch*Math.PI*2/5;
+      const limb=addMesh(g,new THREE.CylinderGeometry(.06,.2,height*.3,7),
+        darkMat,Math.cos(a)*height*.12,height*.58,Math.sin(a)*height*.12);
+      limb.rotation.z=Math.cos(a)*-.85; limb.rotation.x=Math.sin(a)*.85;
+    }
+    for(let layer=0;layer<6;layer++){
+      const crown=addMesh(g,new THREE.IcosahedronGeometry(height*(.19-layer*.012),2),crownColor??groundMat,
+        (rand()-.5)*1.2,height*.48+layer*height*.095,(rand()-.5)*1.2,1,1.08,1);
       crown.rotation.y=rand()*Math.PI;
     }
   };
@@ -104,8 +168,14 @@ export function buildBiomeEnvironment(scene:THREE.Scene, kind:BiomeKind, glow:nu
   } else if(kind==='coast'){
     for(let i=0;i<28;i++){
       const side=i%2?1:-1,g=add(side*(15+rand()*22),-2,-i*10-20);
-      const cliff=addMesh(g,new THREE.ConeGeometry(7+rand()*8,12+rand()*22,7),groundMat,0,5,0,1.4,1,.9);
+      const cliffGeometry=deformRock(new THREE.ConeGeometry(8+rand()*9,15+rand()*24,9,5),rand,0.2);
+      const cliff=addMesh(g,cliffGeometry,groundMat,0,5,0,1.45,1,.92);
       cliff.rotation.z=(rand()-.5)*.22;
+      for(let shelf=0;shelf<4;shelf++){
+        const ledge=addMesh(g,new THREE.BoxGeometry(8+rand()*5,.35,5+rand()*4),paleMat,
+          (rand()-.5)*3,3+shelf*3,(rand()-.5)*2);
+        ledge.rotation.z=(rand()-.5)*.12;
+      }
       addMesh(g,new THREE.BoxGeometry(5,3,4),paleMat,side*-1,13+rand()*12,0);
       for(let j=0;j<3;j++) addMesh(g,new THREE.ConeGeometry(1.3,4,5),accentMat,side*-1+j*1.5,16+j*1.4,1);
     }
@@ -176,9 +246,15 @@ export function buildBiomeEnvironment(scene:THREE.Scene, kind:BiomeKind, glow:nu
   } else if(kind==='lava'){
     for(let i=0;i<34;i++){
       const side=i%2?1:-1,g=add(side*(13+rand()*25),-2,-i*8-12);
-      const volcano=addMesh(g,new THREE.ConeGeometry(5+rand()*6,15+rand()*20,7),darkMat,0,6,0,1.3,1,.9);
+      const volcano=addMesh(g,deformRock(new THREE.ConeGeometry(6+rand()*7,17+rand()*22,9,5),rand,.22),darkMat,0,6,0,1.35,1,.9);
       volcano.rotation.z=(rand()-.5)*.2;
-      addMesh(g,new THREE.TorusGeometry(2+rand()*2,.25,8,24),accentMat,0,12+rand()*8,0,1,1,.7);
+      const crater=addMesh(g,new THREE.TorusGeometry(2.5+rand()*2,.38,10,36),accentMat,0,14+rand()*8,0,1,1,.72);
+      crater.rotation.x=Math.PI/2;
+      addMesh(g,new THREE.CylinderGeometry(1.5,2.6,1.4,16),glowMat,0,13+rand()*8,0);
+      for(let fissure=0;fissure<5;fissure++){
+        const lava=addMesh(g,new THREE.BoxGeometry(.16,6+rand()*7,.2),glowMat,(rand()-.5)*8,2+rand()*4,(rand()-.5)*5);
+        lava.rotation.z=(rand()-.5)*.7;
+      }
       for(let k=0;k<3;k++){
         const stream=addMesh(g,new THREE.BoxGeometry(.45,7+rand()*8,.5),glowMat,(rand()-.5)*7,1,-1);
         stream.rotation.z=(rand()-.5)*.6;
@@ -207,8 +283,14 @@ export function buildBiomeEnvironment(scene:THREE.Scene, kind:BiomeKind, glow:nu
   } else if(kind==='desert'){
     for(let i=0;i<36;i++){
       const side=i%2?1:-1,g=add(side*(13+rand()*25),-2,-i*8-12);
-      const dune=addMesh(g,new THREE.SphereGeometry(8+rand()*8,16,10),groundMat,0,-1,0,1.7,.48,1);
+      const duneGeometry=new THREE.SphereGeometry(9+rand()*9,24,14);
+      const dune=addMesh(g,deformRock(duneGeometry,rand,.12),groundMat,0,-1,0,1.8,.5,1.15);
       dune.rotation.z=(rand()-.5)*.3;
+      for(let ripple=0;ripple<5;ripple++){
+        const contour=addMesh(g,new THREE.TorusGeometry(5+ripple*1.1,.035,5,36),accentMat,
+          (rand()-.5)*3,-1.4+ripple*.08,(rand()-.5)*2,1.35,.18,.9);
+        contour.rotation.x=Math.PI/2; contour.rotation.z=(rand()-.5)*.18;
+      }
       if(i%3===0){
         const obelisk=addMesh(g,new THREE.CylinderGeometry(.2,.9,13+rand()*16,4),accentMat,side*2,7,0);
         obelisk.rotation.z=(rand()-.5)*.12;
