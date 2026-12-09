@@ -78,6 +78,7 @@ jobs:
             --max 3 \
             --timeout 300 \
             --set-env-vars NODE_ENV=production \
+            --service-account "$RUNTIME_SA" \
             --set-secrets GEMINI_API_KEY=skyline-glide-gemini-api-key:latest \
             --quiet
 
