@@ -8,6 +8,8 @@ import {buildBiomeLandmarks} from '../genie/liveWorldBiomeLandmarks';
 import {buildMicroSculpture} from '../genie/liveWorldMicroSculpture';
 import {buildBiomeRelief} from '../genie/liveWorldBiomeRelief';
 import {buildBiomeDynamics} from '../genie/liveWorldBiomeDynamics';
+import {buildBiomeTextureField} from '../genie/liveWorldTextureField';
+import {LiveWorldAudio, type LiveWorldSoundEvent} from '../game/liveWorldAudio';
 import {
   ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, Compass,
   Gauge, Keyboard, Pause, Play, RotateCcw, Sparkles, Square,
@@ -46,6 +48,8 @@ function makeMaterial(color:number, emissive=0x000000, roughness=0.72, metalness
 function buildWorld(host:HTMLDivElement, presetId:string, callbacks:{
   onStats:(distance:number,score:number,speed:number,shards:number)=>void;
   onEnd:()=>void;
+  onAudio:(event:LiveWorldSoundEvent)=>void;
+  onMotion:(speed:number,boosting:boolean)=>void;
 }) {
   const palette=PALETTES[presetId] ?? PALETTES['neon-skyrail'];
   const scene=new THREE.Scene();
@@ -84,6 +88,7 @@ function buildWorld(host:HTMLDivElement, presetId:string, callbacks:{
   road.position.set(0,-0.35,-80); road.receiveShadow=true; scene.add(road);
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(700,700),matGround);
   ground.rotation.x=-Math.PI/2; ground.position.set(0,-0.62,-100); ground.receiveShadow=true; scene.add(ground);
+  const biomeTextures=buildBiomeTextureField(scene,palette.landmark,palette.glow,palette.accent);
   const cinematicTerrain=buildCinematicTerrain(scene,palette.glow,palette.ground,palette.accent,palette.fog);
   const biomeDressing=buildBiomeDressing(scene,palette.landmark,palette.glow,palette.accent,palette.ground);
   const cinematicAtmosphere=buildCinematicAtmosphere(scene,palette.landmark,palette.sky,palette.fog,palette.glow,palette.accent);
@@ -265,10 +270,10 @@ function buildWorld(host:HTMLDivElement, presetId:string, callbacks:{
     elapsed+=dt;distance+=speed*dt/3.6;speed=boost>0?Math.min(150,105):Math.min(112,76+distance*0.08);
     if(keys.has('ArrowLeft')||keys.has('KeyA'))targetLane=Math.max(0,targetLane-1),keys.delete('ArrowLeft'),keys.delete('KeyA');
     if(keys.has('ArrowRight')||keys.has('KeyD'))targetLane=Math.min(2,targetLane+1),keys.delete('ArrowRight'),keys.delete('KeyD');
-    if((keys.has('Space')||keys.has('ArrowUp')||keys.has('KeyW'))&&jumpHeight<=0.02){jumpVelocity=9.6;keys.delete('Space');keys.delete('ArrowUp');keys.delete('KeyW');}
-    if(keys.has('KeyE')&&boost<=0){boost=2.2;keys.delete('KeyE');}
-    if(keys.has('KeyQ')&&trick<=0){trick=1.1;keys.delete('KeyQ');}
-    if(keys.has('KeyR')&&pulse<=0){pulse=0.8;keys.delete('KeyR');}
+    if((keys.has('Space')||keys.has('ArrowUp')||keys.has('KeyW'))&&jumpHeight<=0.02){jumpVelocity=9.6;callbacks.onAudio('jump');keys.delete('Space');keys.delete('ArrowUp');keys.delete('KeyW');}
+    if(keys.has('KeyE')&&boost<=0){boost=2.2;callbacks.onAudio('boost');keys.delete('KeyE');}
+    if(keys.has('KeyQ')&&trick<=0){trick=1.1;callbacks.onAudio('trick');keys.delete('KeyQ');}
+    if(keys.has('KeyR')&&pulse<=0){pulse=0.8;callbacks.onAudio('pulse');keys.delete('KeyR');}
     boost=Math.max(0,boost-dt);trick=Math.max(0,trick-dt);pulse=Math.max(0,pulse-dt);
     playerX=THREE.MathUtils.damp(playerX,laneX(targetLane),8,dt);
     jumpVelocity-=22*dt;jumpHeight=Math.max(0,jumpHeight+jumpVelocity*dt);if(jumpHeight===0)jumpVelocity=0;
@@ -287,14 +292,16 @@ function buildWorld(host:HTMLDivElement, presetId:string, callbacks:{
     microSculpture.update(elapsed,dt,travel);
     biomeRelief.update(elapsed,dt,travel);
     biomeDynamics.update(elapsed,dt,travel);
+    biomeTextures.update(elapsed,travel);
+    callbacks.onMotion(speed,boost>0);
     for(const dash of moving){dash.position.z+=travel;if(dash.position.z>12)dash.position.z-=229;}
     for(const group of scenery){group.position.z+=travel*0.8;if(group.position.z>22)group.position.z=-260-Math.random()*45;}
     for(const item of items){
       item.z+=travel;item.mesh.position.z=item.z;
       if(item.kind!=='barrier'){item.mesh.rotation.y+=dt*2.3;item.mesh.position.y=item.kind==='shard'?1.65+Math.sin(elapsed*3+item.z)*0.2:0;}
       if(item.active&&Math.abs(item.z-2.1)<1.45&&Math.abs(item.mesh.position.x-playerX)<1.45){
-        if(item.kind==='barrier'&&jumpHeight<1.0){gameOver=true;callbacks.onEnd();} 
-        else if(item.kind!=='barrier'){item.active=false;item.mesh.visible=false;shards++;score+=item.kind==='ring'?250:100;}
+        if(item.kind==='barrier'&&jumpHeight<1.0){gameOver=true;callbacks.onAudio('crash');callbacks.onEnd();} 
+        else if(item.kind!=='barrier'){item.active=false;item.mesh.visible=false;callbacks.onAudio('collect');shards++;score+=item.kind==='ring'?250:100;}
       }
       if(item.z>13){resetItem(item,-180-Math.random()*65);item.mesh.visible=true;}
     }
@@ -307,12 +314,13 @@ function buildWorld(host:HTMLDivElement, presetId:string, callbacks:{
   animate();
   return {
     pause:(value:boolean)=>{paused=value;clock.getDelta();},
-    dispose:()=>{cancelAnimationFrame(frame);window.removeEventListener('resize',resize);window.removeEventListener('keydown',onDown);window.removeEventListener('keyup',onUp);biomeEnvironment.dispose();cinematicTerrain.dispose();biomeDressing.dispose();cinematicAtmosphere.dispose();biomeLandmarks.dispose();microSculpture.dispose();biomeRelief.dispose();biomeDynamics.dispose();deckEdgeMat.dispose();deckLightMat.dispose();deckDarkMat.dispose();renderer.dispose();scene.traverse(o=>{const m=o as THREE.Mesh;if(m.geometry)m.geometry.dispose();if(m.material){const materials=Array.isArray(m.material)?m.material:[m.material];materials.forEach(v=>v.dispose());}});if(renderer.domElement.parentElement===host)host.removeChild(renderer.domElement);},
+    dispose:()=>{cancelAnimationFrame(frame);window.removeEventListener('resize',resize);window.removeEventListener('keydown',onDown);window.removeEventListener('keyup',onUp);biomeEnvironment.dispose();cinematicTerrain.dispose();biomeDressing.dispose();cinematicAtmosphere.dispose();biomeLandmarks.dispose();microSculpture.dispose();biomeRelief.dispose();biomeDynamics.dispose();biomeTextures.dispose();deckEdgeMat.dispose();deckLightMat.dispose();deckDarkMat.dispose();renderer.dispose();scene.traverse(o=>{const m=o as THREE.Mesh;if(m.geometry)m.geometry.dispose();if(m.material){const materials=Array.isArray(m.material)?m.material:[m.material];materials.forEach(v=>v.dispose());}});if(renderer.domElement.parentElement===host)host.removeChild(renderer.domElement);},
   };
 }
 
 export function GenieWorldView({onBackToArcade}:GenieWorldViewProps) {
   const mountRef=useRef<HTMLDivElement|null>(null);
+  const audioRef=useRef<LiveWorldAudio|null>(null);
   const engineRef=useRef<ReturnType<typeof buildWorld>|null>(null);
   const [selectedPreset,setSelectedPreset]=useState(LIVE_WORLD_PRESETS[0].id);
   const [running,setRunning]=useState(false);
@@ -329,15 +337,15 @@ export function GenieWorldView({onBackToArcade}:GenieWorldViewProps) {
 
   useEffect(()=>{
     if(!running||!mountRef.current)return;
-    const engine=buildWorld(mountRef.current,selectedPreset,{onStats:(d,s,v,c)=>{setDistance(d);setScore(s);setSpeed(v);setShards(c);},onEnd:()=>setEnded(true)});
+    const engine=buildWorld(mountRef.current,selectedPreset,{onStats:(d,s,v,c)=>{setDistance(d);setScore(s);setSpeed(v);setShards(c);},onEnd:()=>setEnded(true),onAudio:(event)=>audioRef.current?.play(event),onMotion:(v,b)=>audioRef.current?.setMotion(v,b)});
     engineRef.current=engine;engine.pause(paused);
     return()=>{engine.dispose();engineRef.current=null;};
   },[running,selectedPreset,runId]);
   useEffect(()=>{engineRef.current?.pause(paused);},[paused,running]);
   useEffect(()=>{if(ended&&score>best){setBest(score);localStorage.setItem('skyline-live-best',String(score));}},[ended,score,best]);
 
-  const launch=()=>{setRunId(v=>v+1);setDistance(0);setScore(0);setSpeed(0);setShards(0);setEnded(false);setPaused(false);setRunning(true);};
-  const exit=()=>{setRunning(false);setPaused(false);setEnded(false);onBackToArcade();};
+  const launch=()=>{audioRef.current??=new LiveWorldAudio();audioRef.current.start(activePreset.id);setRunId(v=>v+1);setDistance(0);setScore(0);setSpeed(0);setShards(0);setEnded(false);setPaused(false);setRunning(true);};
+  const exit=()=>{audioRef.current?.stop();setRunning(false);setPaused(false);setEnded(false);onBackToArcade();};
   const touch=(code:string,down:boolean)=>{const event=new KeyboardEvent(down?'keydown':'keyup',{code,bubbles:true});window.dispatchEvent(event);};
 
   return <main className="relative h-full min-h-[560px] w-full overflow-hidden bg-[#050812] text-white">
