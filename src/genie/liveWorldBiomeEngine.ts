@@ -89,7 +89,8 @@ export function buildBiomeEnvironment(scene:THREE.Scene, kind:BiomeKind, glow:nu
   const groundMat = material(ground,0,0.92);
   const paleMat = material(0xb8d8df,0x274b62,0.45);
   const groups:THREE.Group[] = [];
-  const animated:THREE.Object3D[] = [];\n  const markAnimated=(object:THREE.Object3D)=>{object.userData.baseY=object.position.y;markAnimated(object);return object;};
+  const animated:THREE.Object3D[] = [];
+  const markAnimated=(object:THREE.Object3D)=>{object.userData.baseY=object.position.y;animated.push(object);return object;};
   const particles:THREE.Points[] = [];
   const extraObjects:THREE.Object3D[] = [];
   const waterUniforms:{time:{value:number}}={time:{value:0}};
@@ -481,11 +482,12 @@ export function buildBiomeEnvironment(scene:THREE.Scene, kind:BiomeKind, glow:nu
   }
 
   return {
-    update:(time:number,delta:number,travel:number)=>{\n      waterUniforms.time.value=time;
+    update:(time:number,delta:number,travel:number)=>{
+      waterUniforms.time.value=time;
       for(let i=0;i<animated.length;i++){
         const object=animated[i];
         object.rotation.y+=delta*(.25+(i%5)*.08);
-        object.position.y=(object.userData.baseY as number ?? object.position.y)+Math.sin(time*1.2+i)*.22;
+        object.position.y=Number(object.userData.baseY ?? object.position.y)+Math.sin(time*1.2+i)*.22;
       }
       for(const group of groups){
         group.position.z+=travel*.78;
