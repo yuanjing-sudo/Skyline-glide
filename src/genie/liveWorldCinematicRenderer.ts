@@ -42,6 +42,7 @@ const terrainFragment = `
   uniform vec3 uMid;
   uniform vec3 uHigh;
   uniform vec3 uGlow;
+  uniform vec3 uFogColor;
   uniform float uTime;
   varying vec3 vWorld;
   varying float vHeight;
@@ -62,6 +63,8 @@ const terrainFragment = `
     color*=0.82+grain;
     float distanceFade=smoothstep(360.0,35.0,length(vWorld.xz-vec2(0.0,-12.0)));
     color=mix(uLow*1.18,color,distanceFade);
+    float fogFactor=1.0-exp(-length(cameraPosition-vWorld)*0.0018);
+    color=mix(color,uFogColor,clamp(fogFactor,0.0,.88));
     gl_FragColor=vec4(color,1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -69,7 +72,7 @@ const terrainFragment = `
 `;
 
 export function buildCinematicTerrain(
-  scene:THREE.Scene, glow:number, ground:number, accent:number
+  scene:THREE.Scene, glow:number, ground:number, accent:number, fog=0x15253a
 ):CinematicTerrainRuntime {
   const low=new THREE.Color(ground).multiplyScalar(0.62);
   const mid=new THREE.Color(ground);
@@ -81,10 +84,11 @@ export function buildCinematicTerrain(
     uMid:{value:mid},
     uHigh:{value:high},
     uGlow:{value:new THREE.Color(accent)},
+    uFogColor:{value:new THREE.Color(fog)},
   };
   const material=new THREE.ShaderMaterial({
     uniforms,vertexShader:terrainVertex,fragmentShader:terrainFragment,
-    roughness:1,metalness:0, fog:false,
+    fog:false,
   });
   const geometry=new THREE.PlaneGeometry(330,720,128,180);
   geometry.rotateX(-Math.PI/2);
