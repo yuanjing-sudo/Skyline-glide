@@ -18,7 +18,12 @@ gcloud services enable \
   iam.googleapis.com \
   iamcredentials.googleapis.com \
   sts.googleapis.com \
-  secretmanager.googleapis.com
+  secretmanager.googleapis.com \
+  cloudbuild.googleapis.com
+
+gcloud artifacts repositories create skyline-glide \
+  --project="$PROJECT_ID" --repository-format=docker --location="$REGION" \
+  --description="Skyline Glide Cloud Run images"
 ```
 
 Create the Gemini secret and enter the key without putting it in shell history or source control:
