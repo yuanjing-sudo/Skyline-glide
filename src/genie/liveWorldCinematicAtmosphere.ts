@@ -63,12 +63,12 @@ const cloudFragment = `
 export function buildCinematicAtmosphere(
   scene:THREE.Scene,kind:Biome,sky:number,fog:number,glow:number,accent:number
 ):Runtime {
-  const zenith=new THREE.Color(sky).multiplyScalar(kind==='coast'||kind==='garden'?.72:.58);
+  const zenith=new THREE.Color(sky).multiplyScalar((kind==='coast'||kind==='garden')?.72:.58);
   const horizon=new THREE.Color(fog).lerp(new THREE.Color(sky),.48);
   const accentColor=new THREE.Color(accent);
   const skyMaterial=new THREE.ShaderMaterial({
     uniforms:{uZenith:{value:zenith},uHorizon:{value:horizon},uAccent:{value:accentColor},
-      uTime:{value:0},uStars:{value:kind==='space'||kind==='ice'?.95:kind==='city'?.16:.035}},
+      uTime:{value:0},uStars:{value:(kind==='space'||kind==='ice')?.95:kind==='city'?.16:.035}},
     vertexShader:skyVertex,fragmentShader:skyFragment,side:THREE.BackSide,depthWrite:false,fog:false
   });
   const skyDome=new THREE.Mesh(new THREE.SphereGeometry(620,40,28),skyMaterial);
