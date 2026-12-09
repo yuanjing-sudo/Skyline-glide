@@ -91,6 +91,72 @@ export function buildBiomeEnvironment(scene:THREE.Scene, kind:BiomeKind, glow:nu
   const groups:THREE.Group[] = [];
   const animated:THREE.Object3D[] = [];
   const particles:THREE.Points[] = [];
+  const extraObjects:THREE.Object3D[] = [];
+  const waterUniforms:{time:{value:number}}={time:{value:0}};
+  const makeSkyTexture=()=>{
+    const canvas=document.createElement('canvas'); canvas.width=1536; canvas.height=768;
+    const ctx=canvas.getContext('2d');
+    if(!ctx) return null;
+    const gradient=ctx.createLinearGradient(0,0,0,768);
+    const skyStops:Record<BiomeKind,string[]> = {
+      city:['#020611','#102a49','#34718b','#f18b70'],coast:['#24466e','#6e9cbd','#ffc28a','#ffe0b4'],
+      space:['#020313','#080b2a','#211b55','#14152d'],forest:['#061a20','#1d554b','#78a88a','#c4b88a'],
+      ice:['#071b39','#22547b','#8bb6d1','#d5eff5'],lava:['#170913','#451c2b','#a94a32','#ff9c55'],
+      garden:['#245d75','#78b8c2','#d2e9d1','#ffe0c2'],ocean:['#021b39','#075078','#1685a0','#7ac6c5'],
+      desert:['#34213d','#8a4e62','#e08b68','#ffd18a']
+    };
+    const stops=skyStops[kind];
+    gradient.addColorStop(0,stops[0]); gradient.addColorStop(.48,stops[1]);
+    gradient.addColorStop(.78,stops[2]); gradient.addColorStop(1,stops[3]);
+    ctx.fillStyle=gradient;ctx.fillRect(0,0,1536,768);
+    const starCount=kind==='space'?1600:kind==='ice'?500:kind==='city'?240:100;
+    for(let i=0;i<starCount;i++){
+      const x=rand()*1536,y=rand()*570,r=rand()*(kind==='space'?.95:.55)+.15;
+      ctx.globalAlpha=.25+rand()*.75;ctx.fillStyle=i%9===0?'#b9f3ff':'#ffffff';
+      ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+    }
+    ctx.globalAlpha=1;
+    if(kind==='ice'||kind==='garden'||kind==='space'){
+      for(let band=0;band<5;band++){
+        ctx.beginPath();
+        const base=180+band*48;
+        for(let x=0;x<=1536;x+=12){
+          const y=base+Math.sin(x*.006+band*1.7)*35+Math.sin(x*.014+band)*13;
+          if(x===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+        }
+        ctx.strokeStyle=kind==='space'?'rgba(123,91,255,.13)':kind==='ice'?'rgba(89,255,209,.19)':'rgba(179,255,212,.15)';
+        ctx.lineWidth=18+band*5;ctx.shadowBlur=35;ctx.shadowColor=ctx.strokeStyle;ctx.stroke();
+      }
+    }
+    if(kind==='city'){
+      for(let i=0;i<100;i++){
+        const x=rand()*1536,w=8+rand()*22,h=20+rand()*100;
+        ctx.fillStyle=i%4===0?'rgba(52,111,147,.8)':'rgba(5,15,31,.9)';
+        ctx.fillRect(x,768-h,w,h);
+        for(let wy=768-h+8;wy<760;wy+=12) for(let wx=x+3;wx<x+w-2;wx+=8){
+          if(rand()>.45){ctx.fillStyle='rgba(74,222,255,.75)';ctx.fillRect(wx,wy,3,5);}
+        }
+      }
+    }
+    const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+    texture.mapping=THREE.EquirectangularReflectionMapping;return texture;
+  };
+  const skyTexture=makeSkyTexture();
+  if(skyTexture){
+    const sky=new THREE.Mesh(new THREE.SphereGeometry(255,48,32),new THREE.MeshBasicMaterial({map:skyTexture,side:THREE.BackSide,depthWrite:false,fog:false}));
+    sky.renderOrder=-10;scene.add(sky);extraObjects.push(sky);
+  }
+  if(kind==='coast'||kind==='ocean'){
+    const waterMat=new THREE.ShaderMaterial({
+      uniforms:{time:waterUniforms.time,deep:{value:new THREE.Color(kind==='ocean'?0x032c51:0x087b9b)},shallow:{value:new THREE.Color(kind==='ocean'?0x087d9b:0x35b8bf)}},
+      vertexShader:`varying vec2 vUv; varying vec3 vWorld; void main(){vUv=uv; vec4 world=modelMatrix*vec4(position,1.0);vWorld=world.xyz;gl_Position=projectionMatrix*viewMatrix*world;}`,
+      fragmentShader:`uniform float time;uniform vec3 deep;uniform vec3 shallow;varying vec2 vUv;varying vec3 vWorld;void main(){float a=sin(vWorld.x*.08+time*1.4)*.5+.5;float b=sin(vWorld.z*.11-time*1.1+sin(vWorld.x*.025))*0.5+.5;float wave=smoothstep(.62,.96,a*b);vec3 col=mix(deep,shallow,wave*.72);float crest=smoothstep(.91,.99,a*b);col+=vec3(.25,.65,.72)*crest*.42;gl_FragColor=vec4(col,.94);}`,
+      transparent:true,depthWrite:false
+    });
+    const water=new THREE.Mesh(new THREE.PlaneGeometry(900,600,1,1),waterMat);
+    water.rotation.x=-Math.PI/2;water.position.set(0,kind==='ocean'?-5:-4.2,-100);
+    scene.add(water);extraObjects.push(water);
+  }
   const add = (x:number,y:number,z:number) => {
     const g=makeGroup(scene,x,y,z); groups.push(g); return g;
   };
@@ -310,7 +376,7 @@ export function buildBiomeEnvironment(scene:THREE.Scene, kind:BiomeKind, glow:nu
   }
 
   return {
-    update:(time:number,delta:number,travel:number)=>{
+    update:(time:number,delta:number,travel:number)=>{\n      waterUniforms.time.value=time;
       for(let i=0;i<animated.length;i++){
         const object=animated[i];
         object.rotation.y+=delta*(.25+(i%5)*.08);
