@@ -15,14 +15,13 @@ type LayerSpec = {
   rx?:(i:number)=>number;
   ry?:(i:number)=>number;
   rz?:(i:number)=>number;
-  drift?:number;
-};
+  drift?:number;\n  wind?:number;\n};
 
 type RuntimeLayer = {
   mesh:THREE.InstancedMesh;
   zValues:Float32Array;
   drift:number;
-  update:(travel:number)=>void;
+  update:(travel:number,time:number)=>void;
   dispose:()=>void;
 };
 
@@ -43,12 +42,12 @@ const createLayer=(scene:THREE.Scene,spec:LayerSpec,random:()=>number):RuntimeLa
   mesh.receiveShadow=true;
   mesh.frustumCulled=false;
   const dummy=new THREE.Object3D();
-  const zValues=new Float32Array(spec.count);
+  const zValues=new Float32Array(spec.count);\n  const baseYaw=new Float32Array(spec.count);
   for(let i=0;i<spec.count;i++){
     const x=spec.x(i),y=spec.y(i),z=spec.z(i);
     zValues[i]=z;
     dummy.position.set(x,y,z);
-    dummy.rotation.set(spec.rx?.(i)??(random()-.5)*.12,spec.ry?.(i)??random()*Math.PI*2,spec.rz?.(i)??(random()-.5)*.1);
+    dummy.rotation.set(spec.rx?.(i)??(random()-.5)*.12,spec.ry?.(i)??random()*Math.PI*2,spec.rz?.(i)??(random()-.5)*.1);baseYaw[i]=dummy.rotation.y;
     dummy.scale.set(spec.sx(i),spec.sy(i),spec.sz(i));
     dummy.updateMatrix();
     mesh.setMatrixAt(i,dummy.matrix);
@@ -60,13 +59,12 @@ const createLayer=(scene:THREE.Scene,spec:LayerSpec,random:()=>number):RuntimeLa
   scene.add(mesh);
   return {
     mesh,zValues,drift:spec.drift??.78,
-    update:(travel:number)=>{
+    update:(travel:number,time:number)=>{
       for(let i=0;i<spec.count;i++){
         zValues[i]+=travel*(spec.drift??.78);
         if(zValues[i]>24)zValues[i]-=300+random()*34;
         mesh.getMatrixAt(i,dummy.matrix);
-        dummy.matrix.decompose(dummy.position,dummy.quaternion,dummy.scale);
-        dummy.position.z=zValues[i];
+        dummy.matrix.decompose(dummy.position,dummy.quaternion,dummy.scale);\n        dummy.position.z=zValues[i];\n        if(spec.wind){dummy.rotation.set(0,baseYaw[i]+Math.sin(time*1.25+dummy.position.x*.035+dummy.position.z*.025)*spec.wind,0);}
         dummy.updateMatrix();
         mesh.setMatrixAt(i,dummy.matrix);
       }
@@ -96,7 +94,7 @@ export function buildBiomeDressing(
     x:(i:number)=>number,y:(i:number)=>number,z:(i:number)=>number,
     sx:(i:number)=>number,sy:(i:number)=>number,sz:(i:number)=>number,
     drift=.78,rz?:(i:number)=>number)=>{
-    specs.push({geometry,material:mat,count:count(n),x,y,z,sx,sy,sz,drift,rz});
+    specs.push({geometry,material:mat,count:count(n),x,y,z,sx,sy,sz,drift,rz,wind:kind==='forest'||kind==='garden'?.035:kind==='ocean'?.012:0});
   };
 
   // Every biome uses a distant silhouette layer, a mid-field landmark layer,
@@ -248,7 +246,7 @@ export function buildBiomeDressing(
   }
 
   const update=(time:number,delta:number,travel:number)=>{
-    for(const layer of layers)layer.update(travel);
+    for(const layer of layers)layer.update(travel,time);
     const attr=particleGeometry.getAttribute('position') as THREE.BufferAttribute;
     const array=attr.array as Float32Array;
     for(let i=0;i<particleCount;i++){
