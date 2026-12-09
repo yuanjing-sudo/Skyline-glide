@@ -31,6 +31,9 @@ export class LiveWorldAudio {
   private ambience:GainNode|null=null;
   private music:GainNode|null=null;
   private windFilter:BiquadFilterNode|null=null;
+  private ambiencePanner:PannerNode|null=null;
+  private ambienceLfo:OscillatorNode|null=null;
+  private ambienceLfoGain:GainNode|null=null;
   private drone:OscillatorNode|null=null;
   private drone2:OscillatorNode|null=null;
   private windSource:AudioBufferSourceNode|null=null;
@@ -49,7 +52,7 @@ export class LiveWorldAudio {
     this.ctx=new AudioCtx();
     const ctx=this.ctx;
     this.master=ctx.createGain();this.master.gain.value=.68;this.master.connect(ctx.destination);
-    this.ambience=ctx.createGain();this.ambience.gain.value=.52;this.ambience.connect(this.master);
+    this.ambience=ctx.createGain();this.ambience.gain.value=.52;\n    this.ambiencePanner=ctx.createPanner();this.ambiencePanner.panningModel='HRTF';this.ambiencePanner.distanceModel='inverse';this.ambiencePanner.refDistance=8;this.ambiencePanner.maxDistance=180;this.ambiencePanner.rolloffFactor=.35;this.ambiencePanner.positionZ.setValueAtTime(-12,ctx.currentTime);this.ambience.connect(this.ambiencePanner);this.ambiencePanner.connect(this.master);
     this.music=ctx.createGain();this.music.gain.value=.58;this.music.connect(this.master);
     const profile=profiles[this.biome];
 
@@ -75,7 +78,7 @@ export class LiveWorldAudio {
     // Slow filter modulation prevents the environmental bed from sounding static.
     const lfo=ctx.createOscillator();const lfoGain=ctx.createGain();
     lfo.frequency.value=this.biome==='undersea'?.11:.07;lfoGain.gain.value=profile.cutoff*.22;
-    lfo.connect(lfoGain);lfoGain.connect(filter.frequency);lfo.start();
+    lfo.connect(lfoGain);lfoGain.connect(filter.frequency);lfo.start();\n    const panLfo=ctx.createOscillator(),panDepth=ctx.createGain();panLfo.frequency.value=.035;panDepth.gain.value=5;panLfo.connect(panDepth);if(this.ambiencePanner)panDepth.connect(this.ambiencePanner.positionX);panLfo.start();this.ambienceLfo=panLfo;this.ambienceLfoGain=panDepth;
     this.active=true;this.step=0;
     this.scheduleMusic();
     if(ctx.state==='suspended')ctx.resume().catch(()=>{});
@@ -88,7 +91,7 @@ export class LiveWorldAudio {
     const p=profiles[this.biome];
     if(this.windFilter)this.windFilter.frequency.setTargetAtTime(p.cutoff,this.ctx.currentTime,.5);
     if(this.drone)this.drone.frequency.setTargetAtTime(p.drone,this.ctx.currentTime,.5);
-    if(this.drone2)this.drone2.frequency.setTargetAtTime(p.drone*1.503,this.ctx.currentTime,.5);
+    if(this.drone2)this.drone2.frequency.setTargetAtTime(p.drone*1.503,this.ctx.currentTime,.5);\n    if(this.ambiencePanner){const depth=this.biome==='undersea'?9:this.biome==='space'?3:6;this.ambiencePanner.positionZ.setTargetAtTime(-10-depth,this.ctx.currentTime,.8);}
   }
 
   public setMotion(speed:number,boosting:boolean){
@@ -189,8 +192,8 @@ export class LiveWorldAudio {
     this.active=false;
     if(this.musicTimer!==null)window.clearTimeout(this.musicTimer);
     this.musicTimer=null;
-    try{this.windSource?.stop();this.drone?.stop();this.drone2?.stop();}catch{}
-    this.windSource=null;this.drone=null;this.drone2=null;
+    try{this.windSource?.stop();this.drone?.stop();this.drone2?.stop();this.ambienceLfo?.stop();}catch{}
+    this.windSource=null;this.drone=null;this.drone2=null;this.ambienceLfo=null;this.ambienceLfoGain=null;this.ambiencePanner=null;
     this.master?.gain.setTargetAtTime(.0001,this.ctx?.currentTime??0,.08);
     this.ctx?.close().catch(()=>{});
     this.ctx=null;this.master=null;this.ambience=null;this.music=null;this.windFilter=null;
