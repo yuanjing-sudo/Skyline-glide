@@ -70,7 +70,6 @@ export function GenieWorldView({onBackToArcade}: GenieWorldViewProps) {
   const [showControls, setShowControls] = useState(false);
   const [showCustomPrompt, setShowCustomPrompt] = useState(false);
   const [lastAction, setLastAction] = useState('Ready to ride');
-  const [sessionStartedAt, setSessionStartedAt] = useState<number | null>(null);
 
   const activePreset = useMemo(
     () => LIVE_WORLD_PRESETS.find((preset) => preset.id === selectedPreset) ?? LIVE_WORLD_PRESETS[0],
@@ -93,7 +92,6 @@ export function GenieWorldView({onBackToArcade}: GenieWorldViewProps) {
     releaseAllKeys();
     if (ctrl) await ctrl.stop();
     launchLockRef.current = false;
-    setSessionStartedAt(null);
     setStatus((prev) => (prev === 'error' ? 'error' : 'idle'));
   }, [releaseAllKeys]);
 
@@ -209,7 +207,6 @@ export function GenieWorldView({onBackToArcade}: GenieWorldViewProps) {
         () => {
           controllerRef.current = null;
           launchLockRef.current = false;
-          setSessionStartedAt(null);
           setStatus('idle');
           setLastAction('Session ended');
         },
@@ -217,7 +214,6 @@ export function GenieWorldView({onBackToArcade}: GenieWorldViewProps) {
 
       controllerRef.current = controller;
       setSecondsLeft(120);
-      setSessionStartedAt(Date.now());
       setStatus('live');
       setLastAction('Ride started');
     } catch (error) {
@@ -248,7 +244,6 @@ export function GenieWorldView({onBackToArcade}: GenieWorldViewProps) {
     void ctrl.sendKey('key_up', key);
   };
 
-  const elapsed = sessionStartedAt ? Math.max(0, 120 - secondsLeft) : 0;
 
   return (
     <main className="relative flex h-full min-h-[560px] w-full items-center justify-center overflow-hidden bg-[#050812] text-white">
@@ -256,7 +251,6 @@ export function GenieWorldView({onBackToArcade}: GenieWorldViewProps) {
         ref={videoRef}
         autoPlay
         playsInline
-        muted
         aria-label="Live generated world video"
         className="absolute inset-0 h-full w-full object-cover"
       />
