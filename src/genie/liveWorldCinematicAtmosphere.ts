@@ -77,7 +77,7 @@ export function buildCinematicAtmosphere(
   const cloudColor=kind==='lava'?0x633c43:kind==='ice'?0x9dc9e5:kind==='space'?0x22264d:
     kind==='coast'||kind==='garden'?0xffd7bd:kind==='desert'?0xe8a17c:0x7894a9;
   const cloudMaterial=new THREE.ShaderMaterial({
-    uniforms:{uTime:{value:0},uColor:{value:new THREE.Color(cloudColor)},uOpacity:{value:kind==='space'?.12:.34}},
+    uniforms:{uTime:{value:0},uColor:{value:new THREE.Color(cloudColor)},uOpacity:{value:kind==='space' ? 0.12 : 0.34}},
     vertexShader:cloudVertex,fragmentShader:cloudFragment,transparent:true,depthWrite:false,
     side:THREE.DoubleSide,fog:false
   });
@@ -107,7 +107,7 @@ export function buildCinematicAtmosphere(
   // Soft, tapered light shafts fake atmospheric scattering without costly volumetric ray marching.
   const shaftMaterial=new THREE.MeshBasicMaterial({
     color:kind==='lava'?0xff7540:kind==='ice'?0x9cecff:glow,
-    transparent:true,opacity:kind==='space'?.045:.075,
+    transparent:true,opacity:kind==='space' ? 0.045 : 0.075,
     blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,toneMapped:false
   });
   const shafts:THREE.Mesh[]=[];
@@ -149,7 +149,7 @@ export function buildCinematicAtmosphere(
         if(cloud.position.z>35)cloud.position.z=-390-i*12;
       });
       sunGroup.rotation.z=Math.sin(time*.025)*.018;
-      shafts.forEach((shaft,i)=>{shaft.material.opacity=(kind==='space'?.035:.055)+Math.sin(time*.42+i*1.7)*.018;});
+      shafts.forEach((shaft,i)=>{shaft.material.opacity=(kind==='space' ? 0.035 : 0.055)+Math.sin(time*.42+i*1.7)*.018;});
     },
     dispose:()=>{
       scene.remove(skyDome,sunGroup,ridge);
