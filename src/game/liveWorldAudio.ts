@@ -126,7 +126,7 @@ export class LiveWorldAudio {
         const degree=scale[(Math.floor(step/2)+Math.floor(this.step/32))%scale.length];
         const octave=(step%8===6?2:1);
         const pitch=root*4*Math.pow(2,degree/12)*octave;
-        this.note(pitch,.16,.018+(this.boosting?.006:0),'triangle',this.music);
+        this.note(pitch,.16,.018+((this.boosting ? .006 : 0)),'triangle',this.music);
       }
       if(step%8===4){
         const degree=scale[(Math.floor(step/4)+3)%scale.length];
