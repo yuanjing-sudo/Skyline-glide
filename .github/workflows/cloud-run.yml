@@ -1,0 +1,91 @@
+name: Deploy Skyline Glide to Google Cloud Run
+
+on:
+  workflow_dispatch:
+    inputs:
+      region:
+        description: Google Cloud region
+        required: true
+        default: asia-northeast1
+      service:
+        description: Cloud Run service name
+        required: true
+        default: skyline-glide
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: skyline-glide-cloud-run
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+
+      - name: Set up Google Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Configure Artifact Registry
+        env:
+          PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+          REGION: ${{ inputs.region }}
+        run: |
+          gcloud config set project "$PROJECT_ID"
+          gcloud services enable run.googleapis.com artifactregistry.googleapis.com cloudbuild.googleapis.com
+          gcloud artifacts repositories describe skyline-glide --location "$REGION" >/dev/null 2>&1 || \
+            gcloud artifacts repositories create skyline-glide \
+              --repository-format=docker \
+              --location "$REGION" \
+              --description="Skyline Glide Cloud Run images"
+
+      - name: Build and push container
+        env:
+          PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+          REGION: ${{ inputs.region }}
+        run: |
+          IMAGE="$REGION-docker.pkg.dev/$PROJECT_ID/skyline-glide/app:$GITHUB_SHA"
+          gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
+          docker build --pull -t "$IMAGE" .
+          docker push "$IMAGE"
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+
+      - name: Deploy to Cloud Run
+        env:
+          REGION: ${{ inputs.region }}
+          SERVICE: ${{ inputs.service }}
+        run: |
+          gcloud run deploy "$SERVICE" \
+            --image "$IMAGE" \
+            --region "$REGION" \
+            --platform managed \
+            --allow-unauthenticated \
+            --port 8080 \
+            --memory 1Gi \
+            --cpu 1 \
+            --min 0 \
+            --max 3 \
+            --timeout 300 \
+            --set-env-vars NODE_ENV=production \
+            --set-secrets GEMINI_API_KEY=skyline-glide-gemini-api-key:latest \
+            --quiet
+
+      - name: Show deployed service URL
+        env:
+          REGION: ${{ inputs.region }}
+          SERVICE: ${{ inputs.service }}
+        run: |
+          URL="$(gcloud run services describe "$SERVICE" --region "$REGION" --format='value(status.url)')"
+          echo "Cloud Run URL: $URL"
+          echo "Health check: $URL/api/health"
+          echo "Live World API: $URL/api/genie/session"
