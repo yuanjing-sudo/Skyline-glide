@@ -132,7 +132,7 @@ export function GenieWorldView({onBackToArcade}: GenieWorldViewProps) {
       if (!res.ok || !payload.interactionId || !payload.authToken) {
         throw new Error(
           payload.error ||
-            'Unable to start Genie 4 session. Verify your paid GEMINI_API_KEY in Settings -> Secrets.',
+            'Unable to start Genie 4 session. Verify that the Cloud Run service has GEMINI_API_KEY configured.',
         );
       }
 
@@ -180,7 +180,7 @@ export function GenieWorldView({onBackToArcade}: GenieWorldViewProps) {
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-slate-300">
               Stream a real-time interactive 720p cyber-skateboarding world via WebRTC.
-              Requires a paid Gemini API key configured in Settings &rarr; Secrets.
+              Requires the Cloud Run service to have a Gemini API key configured securely.
             </p>
 
             <label className="mt-4 block text-xs font-medium text-slate-400">
