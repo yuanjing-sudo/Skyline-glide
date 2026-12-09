@@ -38,13 +38,41 @@ function extractErrorStatusAndMessage(err: unknown): {
 
 async function startServer() {
   const app = express();
+  // Cloud Run terminates TLS at its proxy; trust one proxy hop for client IP rate limits.
+  app.set('trust proxy', 1);
   app.use(express.json({limit: '1mb'}));
+
+  // Basic per-instance protection for the public, billable session-creation endpoint.
+  // Cloud Run can run multiple instances, so this is a guardrail rather than a full quota system.
+  const sessionRequests = new Map<string, {count: number; resetAt: number}>();
+  const SESSION_WINDOW_MS = 10 * 60 * 1000;
+  const SESSION_LIMIT = 4;
 
   app.get('/api/health', (_req, res) => {
     res.json({ok: true});
   });
 
-  app.post('/api/genie/session', async (_req, res) => {
+  app.post('/api/genie/session', async (req, res) => {
+    const now = Date.now();
+    const clientIp = req.ip || 'unknown';
+    const bucket = sessionRequests.get(clientIp);
+    if (!bucket || now >= bucket.resetAt) {
+      sessionRequests.set(clientIp, {count: 1, resetAt: now + SESSION_WINDOW_MS});
+    } else if (bucket.count >= SESSION_LIMIT) {
+      res.setHeader('Retry-After', String(Math.ceil((bucket.resetAt - now) / 1000)));
+      res.status(429).json({error: 'Too many Live World launch attempts. Please wait a few minutes and try again.'});
+      return;
+    } else {
+      bucket.count += 1;
+    }
+
+    // Periodically remove expired buckets so the map stays bounded over time.
+    if (sessionRequests.size > 1000) {
+      for (const [ip, entry] of sessionRequests) {
+        if (now >= entry.resetAt) sessionRequests.delete(ip);
+      }
+    }
+
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
       res.status(403).json({
