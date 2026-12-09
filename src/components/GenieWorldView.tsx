@@ -2,6 +2,7 @@ import {useCallback, useEffect, useRef, useState} from 'react';
 import * as THREE from 'three';
 import {buildBiomeEnvironment} from '../genie/liveWorldBiomeEngine';
 import {buildCinematicTerrain} from '../genie/liveWorldCinematicRenderer';
+import {buildBiomeDressing} from '../genie/liveWorldBiomeDressing';
 import {
   ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, Compass,
   Gauge, Keyboard, Pause, Play, RotateCcw, Sparkles, Square,
@@ -44,14 +45,15 @@ function buildWorld(host:HTMLDivElement, presetId:string, callbacks:{
   const palette=PALETTES[presetId] ?? PALETTES['neon-skyrail'];
   const scene=new THREE.Scene();
   scene.background=new THREE.Color(palette.sky);
-  scene.fog=new THREE.Fog(palette.fog,42,190);
-  const camera=new THREE.PerspectiveCamera(60,1,0.1,420);
+  scene.fog=new THREE.Fog(palette.fog,58,320);
+  const camera=new THREE.PerspectiveCamera(56,1,0.1,900);
   camera.position.set(0,6.6,12.4);
   const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
   renderer.domElement.style.width='100%';
   renderer.domElement.style.height='100%';
   renderer.domElement.style.display='block';
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.85));
+  renderer.sortObjects=true;
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -77,7 +79,8 @@ function buildWorld(host:HTMLDivElement, presetId:string, callbacks:{
   road.position.set(0,-0.35,-80); road.receiveShadow=true; scene.add(road);
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(700,700),matGround);
   ground.rotation.x=-Math.PI/2; ground.position.set(0,-0.62,-100); ground.receiveShadow=true; scene.add(ground);
-  const cinematicTerrain=buildCinematicTerrain(scene,palette.glow,palette.ground,palette.accent);
+  const cinematicTerrain=buildCinematicTerrain(scene,palette.glow,palette.ground,palette.accent,palette.fog);
+  const biomeDressing=buildBiomeDressing(scene,palette.landmark,palette.glow,palette.accent,palette.ground);
 
   // Repeating lane guides and luminous edge rails.
   const moving:THREE.Object3D[]=[];
@@ -268,6 +271,7 @@ function buildWorld(host:HTMLDivElement, presetId:string, callbacks:{
     const travel=speed*dt*0.34;
     biomeEnvironment.update(elapsed,dt,travel);
     cinematicTerrain.update(elapsed,dt);
+    biomeDressing.update(elapsed,dt,travel);
     for(const dash of moving){dash.position.z+=travel;if(dash.position.z>12)dash.position.z-=229;}
     for(const group of scenery){group.position.z+=travel*0.8;if(group.position.z>22)group.position.z=-260-Math.random()*45;}
     for(const item of items){
@@ -288,7 +292,7 @@ function buildWorld(host:HTMLDivElement, presetId:string, callbacks:{
   animate();
   return {
     pause:(value:boolean)=>{paused=value;clock.getDelta();},
-    dispose:()=>{cancelAnimationFrame(frame);window.removeEventListener('resize',resize);window.removeEventListener('keydown',onDown);window.removeEventListener('keyup',onUp);biomeEnvironment.dispose();cinematicTerrain.dispose();deckEdgeMat.dispose();deckLightMat.dispose();deckDarkMat.dispose();renderer.dispose();scene.traverse(o=>{const m=o as THREE.Mesh;if(m.geometry)m.geometry.dispose();if(m.material){const materials=Array.isArray(m.material)?m.material:[m.material];materials.forEach(v=>v.dispose());}});if(renderer.domElement.parentElement===host)host.removeChild(renderer.domElement);},
+    dispose:()=>{cancelAnimationFrame(frame);window.removeEventListener('resize',resize);window.removeEventListener('keydown',onDown);window.removeEventListener('keyup',onUp);biomeEnvironment.dispose();cinematicTerrain.dispose();biomeDressing.dispose();deckEdgeMat.dispose();deckLightMat.dispose();deckDarkMat.dispose();renderer.dispose();scene.traverse(o=>{const m=o as THREE.Mesh;if(m.geometry)m.geometry.dispose();if(m.material){const materials=Array.isArray(m.material)?m.material:[m.material];materials.forEach(v=>v.dispose());}});if(renderer.domElement.parentElement===host)host.removeChild(renderer.domElement);},
   };
 }
 
