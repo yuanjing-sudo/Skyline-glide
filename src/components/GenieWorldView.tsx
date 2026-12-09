@@ -165,15 +165,47 @@ function buildWorld(host:HTMLDivElement, presetId:string, callbacks:{
 
   // Hoverboard and rider.
   const rider=new THREE.Group(); rider.position.set(0,0.2,2.1); scene.add(rider);
-  const board=new THREE.Mesh(new THREE.BoxGeometry(2.15,0.22,3.1),makeMaterial(0x17283d,palette.glow,0.25));
-  board.position.y=0.45; board.castShadow=true; rider.add(board);
-  const deckGlow=new THREE.Mesh(new THREE.BoxGeometry(1.9,0.06,2.8),matGlow);deckGlow.position.y=0.59;rider.add(deckGlow);
-  for(const x of [-0.82,0.82]){const thruster=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.3,0.22,16),matAccent);thruster.rotation.z=Math.PI/2;thruster.position.set(x,0.28,0.75);rider.add(thruster);}
-  const body=new THREE.Mesh(new THREE.CapsuleGeometry(0.43,1.05,5,10),makeMaterial(0x263b57));body.position.set(0,1.55,0.1);body.castShadow=true;rider.add(body);
-  const head=new THREE.Mesh(new THREE.SphereGeometry(0.38,16,12),makeMaterial(0xffc8a4));head.position.set(0,2.45,0.05);rider.add(head);
-  const helmet=new THREE.Mesh(new THREE.SphereGeometry(0.43,16,12,0,Math.PI*2,0,Math.PI/2),matAccent);helmet.position.set(0,2.55,0.05);rider.add(helmet);
-  const armMat=makeMaterial(0x4a6e91);
-  for(const x of [-0.55,0.55]){const arm=new THREE.Mesh(new THREE.CapsuleGeometry(0.13,0.75,4,8),armMat);arm.position.set(x,1.65,0.05);arm.rotation.z=x<0?-0.32:0.32;rider.add(arm);}
+  // Sculpted anti-gravity board: layered carbon shell, ceramic deck, side fins and ion engines.
+  const boardShell=new THREE.Mesh(new THREE.CylinderGeometry(.72,.98,3.35,8,1),makeMaterial(0x101b2c,0x071522,.24,.88));
+  boardShell.rotation.x=Math.PI/2;boardShell.scale.set(1,.18,1);boardShell.position.y=.43;boardShell.castShadow=true;rider.add(boardShell);
+  const board=new THREE.Mesh(new THREE.BoxGeometry(1.92,.2,3.0),makeMaterial(0x24364d,palette.glow,.22,.78));
+  board.position.y=.52;board.castShadow=true;rider.add(board);
+  const nose=new THREE.Mesh(new THREE.ConeGeometry(.96,.9,4),makeMaterial(0x40566f,palette.glow,.2,.8));
+  nose.rotation.x=-Math.PI/2;nose.position.set(0,.5,-1.68);rider.add(nose);
+  const deckGlow=new THREE.Mesh(new THREE.BoxGeometry(1.72,.045,2.7),matGlow);deckGlow.position.y=.64;rider.add(deckGlow);
+  const deckStripe=new THREE.Mesh(new THREE.BoxGeometry(.12,.055,2.85),matAccent);deckStripe.position.set(0,.68,0);rider.add(deckStripe);
+  for(const x of [-.86,.86]){
+    const rail=new THREE.Mesh(new THREE.BoxGeometry(.11,.16,2.65),deckLightMat);rail.position.set(x,.56,0);rider.add(rail);
+    const fin=new THREE.Mesh(new THREE.BoxGeometry(.12,.38,.68),deckEdgeMat);fin.position.set(x,.28,.9);fin.rotation.z=x*.12;rider.add(fin);
+    const thruster=new THREE.Group();thruster.position.set(x,.32,.92);rider.add(thruster);
+    const nozzle=new THREE.Mesh(new THREE.CylinderGeometry(.24,.32,.42,20),makeMaterial(0x0a1423,palette.glow,.2,.85));nozzle.rotation.z=Math.PI/2;thruster.add(nozzle);
+    const turbine=new THREE.Mesh(new THREE.TorusGeometry(.23,.055,8,24),matAccent);turbine.rotation.y=Math.PI/2;turbine.position.x=x<0?-.22:.22;thruster.add(turbine);
+    const core=new THREE.Mesh(new THREE.SphereGeometry(.13,16,12),matGlow);core.position.x=x<0?-.25:.25;thruster.add(core);
+  }
+  const suit=makeMaterial(0x17263c,0x06182a,.48,.42), suitLight=makeMaterial(0x6f91b4,0x102b42,.42,.45);
+  const body=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.92,7,14),suit);body.position.set(0,1.52,.1);body.castShadow=true;rider.add(body);
+  const chest=new THREE.Mesh(new THREE.BoxGeometry(.62,.55,.32),suitLight);chest.position.set(0,1.72,-.13);chest.rotation.x=-.12;rider.add(chest);
+  const harness=new THREE.Mesh(new THREE.BoxGeometry(.68,.09,.36),matAccent);harness.position.set(0,1.82,-.31);rider.add(harness);
+  const pack=new THREE.Mesh(new THREE.BoxGeometry(.62,.8,.3),makeMaterial(0x101c2d,0x061421,.55,.55));pack.position.set(0,1.55,.43);rider.add(pack);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.34,24,18),makeMaterial(0x17283d,0x061421,.2,.6));head.position.set(0,2.42,.02);rider.add(head);
+  const helmet=new THREE.Mesh(new THREE.SphereGeometry(.4,24,18),makeMaterial(0x304a66,palette.glow,.18,.7));helmet.position.set(0,2.49,.02);rider.add(helmet);
+  const visor=new THREE.Mesh(new THREE.SphereGeometry(.34,24,16,0,Math.PI*2,.28,1.05),makeMaterial(0x071c31,palette.glow,.12,.8));
+  visor.scale.set(1.04,.62,.55);visor.position.set(0,2.48,-.27);rider.add(visor);
+  const armMat=makeMaterial(0x314d6a,0x071b2c,.42,.55);
+  for(const x of [-.55,.55]){
+    const shoulder=new THREE.Mesh(new THREE.SphereGeometry(.22,16,12),suitLight);shoulder.position.set(x,1.93,.02);rider.add(shoulder);
+    const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.14,.72,6,10),armMat);arm.position.set(x*1.12,1.55,-.08);arm.rotation.z=x<0?-.48:.48;arm.rotation.x=-.12;rider.add(arm);
+    const glove=new THREE.Mesh(new THREE.SphereGeometry(.16,12,10),makeMaterial(0x0b1726));glove.position.set(x*1.55,1.2,-.15);rider.add(glove);
+  }
+  for(const x of [-.22,.22]){
+    const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.16,.52,5,9),suit);leg.position.set(x,.96,.22);leg.rotation.x=-.22;rider.add(leg);
+    const boot=new THREE.Mesh(new THREE.BoxGeometry(.28,.18,.46),suitLight);boot.position.set(x,.72,-.02);rider.add(boot);
+  }
+  const engineTrailMat=new THREE.MeshBasicMaterial({color:palette.glow,transparent:true,opacity:.24,depthWrite:false});
+  for(const x of [-.86,.86]){
+    const trail=new THREE.Mesh(new THREE.ConeGeometry(.22,2.8,16,1,true),engineTrailMat);
+    trail.rotation.x=Math.PI/2;trail.position.set(x,.32,2.25);rider.add(trail);
+  }
 
   // Obstacles and collectibles recycle forever, so the route has no end.
   type Item={mesh:THREE.Group;kind:'barrier'|'shard'|'ring';lane:number;z:number;active:boolean};
