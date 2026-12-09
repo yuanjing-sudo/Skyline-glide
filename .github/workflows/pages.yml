@@ -33,6 +33,10 @@ jobs:
         run: bun run lint
 
       - name: Build production app
+        env:
+          # Set this GitHub Actions repository variable to the deployed
+          # Cloud Run service URL to let the Pages frontend call its API.
+          VITE_GENIE_API_BASE: ${{ vars.VITE_GENIE_API_BASE }}
         run: bun run build
 
       - name: Configure GitHub Pages
