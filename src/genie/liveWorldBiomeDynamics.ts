@@ -44,7 +44,10 @@ const waterFragment=`
 `;
 
 export function buildBiomeDynamics(scene:THREE.Scene,kind:Biome,glow:number,accent:number,ground:number,onThunder?:()=>void):Runtime{
-  const waterMeshes:THREE.Mesh[]=[];\n  const stormLight=new THREE.PointLight(kind==='ice'?0xbdeeff:0x9ccfff,0,210,1.7);stormLight.position.set(24,34,-92);scene.add(stormLight);\n  const stormBiome=kind==='coast'||kind==='ocean'||kind==='ice'||kind==='forest'||kind==='garden'||kind==='desert';\n  let thunderArmed=true;let lastThunder=-100;
+  const waterMeshes:THREE.Mesh[]=[];
+  const stormLight=new THREE.PointLight(kind==='ice'?0xbdeeff:0x9ccfff,0,210,1.7);stormLight.position.set(24,34,-92);scene.add(stormLight);
+  const stormBiome=kind==='coast'||kind==='ocean'||kind==='ice'||kind==='forest'||kind==='garden'||kind==='desert';
+  let thunderArmed=true;let lastThunder=-100;
   let waterMaterial:THREE.ShaderMaterial|undefined;
   let waterGeometry:THREE.BufferGeometry|undefined;
   if(kind==='coast'||kind==='ocean'){
@@ -135,7 +138,17 @@ export function buildBiomeDynamics(scene:THREE.Scene,kind:Biome,glow:number,acce
   windLines.frustumCulled=false;scene.add(windLines);
 
   const update=(time:number,delta:number,travel:number)=>{
-    if(waterMaterial)waterMaterial.uniforms.uTime.value=time;\n    const weatherCycle=(Math.sin(time*.035)+1)*.5;\n    const gust=stormBiome?Math.max(0,Math.sin(time*.11+1.4))*.5:0;\n    const flashA=Math.pow(Math.max(0,Math.sin(time*.19+1.7)),76);\n    const flashB=Math.pow(Math.max(0,Math.sin(time*.071+4.2)),110);\n    const flash=Math.max(flashA,flashB)*2.8;\n    stormLight.intensity=flash;stormLight.position.x=Math.sin(time*.23)*36;\n    if(flash>.7&&thunderArmed&&time-lastThunder>5){thunderArmed=false;lastThunder=time;onThunder?.();}\n    if(flash<.03)thunderArmed=true;\n    material.opacity=(kind==='space'?.75:.62)*(1+weatherCycle*.08+gust*.16);\n    windMaterial.opacity=.09+weatherCycle*.035+gust*.12;
+    if(waterMaterial)waterMaterial.uniforms.uTime.value=time;
+    const weatherCycle=(Math.sin(time*.035)+1)*.5;
+    const gust=stormBiome?Math.max(0,Math.sin(time*.11+1.4))*.5:0;
+    const flashA=Math.pow(Math.max(0,Math.sin(time*.19+1.7)),76);
+    const flashB=Math.pow(Math.max(0,Math.sin(time*.071+4.2)),110);
+    const flash=Math.max(flashA,flashB)*2.8;
+    stormLight.intensity=flash;stormLight.position.x=Math.sin(time*.23)*36;
+    if(flash>.7&&thunderArmed&&time-lastThunder>5){thunderArmed=false;lastThunder=time;onThunder?.();}
+    if(flash<.03)thunderArmed=true;
+    material.opacity=(kind==='space'?.75:.62)*(1+weatherCycle*.08+gust*.16);
+    windMaterial.opacity=.09+weatherCycle*.035+gust*.12;
     if(fallMaterial)fallMaterial.uniforms.uTime.value=time;
     const attr=geometry.getAttribute('position') as THREE.BufferAttribute;
     const p=attr.array as Float32Array;
