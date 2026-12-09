@@ -72,6 +72,7 @@ export function buildBiomeRelief(scene:THREE.Scene,kind:Kind,glow:number,accent:
     scene.add(mesh);meshes.push(mesh);
   }
   const rand=seeded(kind.length*991+0xace);
+  const ownedMaterials:THREE.Material[]=[];
   const accentMat=new THREE.MeshBasicMaterial({color:accent,transparent:true,opacity:.42,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false});
   const glowMat=new THREE.MeshStandardMaterial({color:glow,emissive:glow,emissiveIntensity:1.25,roughness:.28,metalness:.35});
   const tubes:THREE.Mesh[]=[];
@@ -98,7 +99,7 @@ export function buildBiomeRelief(scene:THREE.Scene,kind:Kind,glow:number,accent:
   // Organic branch systems: each branch is a spline, not a stack of primitive cylinders.
   if(kind==='forest'||kind==='garden'||kind==='ocean'){
     const branchMat=new THREE.MeshStandardMaterial({color:kind==='ocean'?0x28b9bd:kind==='garden'?0x4f9867:0x79583d,roughness:.84});
-    const leafMats=colors.map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.72,emissive:c,emissiveIntensity:.08}));
+    const leafMats=colors.map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.72,emissive:c,emissiveIntensity:.08}));ownedMaterials.push(...leafMats);
     for(let i=0;i<38;i++){
       const side=i%2?1:-1,x=side*(17+rand()*58),z=-rand()*300;
       const baseY=kind==='ocean'?-2+rand()*5:1+rand()*3;
@@ -129,7 +130,7 @@ export function buildBiomeRelief(scene:THREE.Scene,kind:Kind,glow:number,accent:
   // City districts receive layered facade fins and luminous aerial cable arcs.
   if(kind==='city'){
     const facadeMat=new THREE.MeshStandardMaterial({color:0x193653,metalness:.72,roughness:.3});
-    const windowMats=[0x27eaff,0xff66b5,0xffd477,0x8e9cff].map(c=>new THREE.MeshBasicMaterial({color:c}));
+    const windowMats=[0x27eaff,0xff66b5,0xffd477,0x8e9cff].map(c=>new THREE.MeshBasicMaterial({color:c}));ownedMaterials.push(...windowMats);
     for(let b=0;b<44;b++){
       const side=b%2?1:-1,x=side*(18+rand()*62),z=-rand()*290,h=9+rand()*32,w=2+rand()*4;
       const tower=new THREE.Group();tower.position.set(x,-.5,z);scene.add(tower);
