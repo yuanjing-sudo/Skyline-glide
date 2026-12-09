@@ -31,9 +31,9 @@ The Cloud Run runtime identity must be a dedicated service account. Create it an
 PROJECT_ID="your-project-id"
 RUNTIME_SA="skyline-glide-runtime"
 gcloud iam service-accounts create "$RUNTIME_SA" --project "$PROJECT_ID" --display-name="Skyline Glide Cloud Run runtime"
-gcloud secrets add-iam-policy-binding skyline-glide-gemini-api-key \\
-  --project "$PROJECT_ID" \\
-  --member="serviceAccount:$RUNTIME_SA@$PROJECT_ID.iam.gserviceaccount.com" \\
+gcloud secrets add-iam-policy-binding skyline-glide-gemini-api-key \
+  --project "$PROJECT_ID" \
+  --member="serviceAccount:$RUNTIME_SA@$PROJECT_ID.iam.gserviceaccount.com" \
   --role="roles/secretmanager.secretAccessor"
 ```
 
