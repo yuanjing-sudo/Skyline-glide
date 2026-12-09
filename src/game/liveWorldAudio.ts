@@ -94,7 +94,7 @@ export class LiveWorldAudio {
     if(this.windFilter)this.windFilter.frequency.setTargetAtTime(p.cutoff,this.ctx.currentTime,.5);
     if(this.drone)this.drone.frequency.setTargetAtTime(p.drone,this.ctx.currentTime,.5);
     if(this.drone2)this.drone2.frequency.setTargetAtTime(p.drone*1.503,this.ctx.currentTime,.5);
-    if(this.ambiencePanner){const depth=this.biome==='undersea'?9:this.biome==='space'?3:6;this.ambiencePanner.positionZ.setTargetAtTime(-10-depth,this.ctx.currentTime,.8);}
+    if(this.ambiencePanner){const depth=this.biome==='undersea'?9:this.biome==='orbital'?3:6;this.ambiencePanner.positionZ.setTargetAtTime(-10-depth,this.ctx.currentTime,.8);}
   }
 
   public setMotion(speed:number,boosting:boolean){
