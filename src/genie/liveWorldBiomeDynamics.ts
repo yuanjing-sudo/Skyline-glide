@@ -48,7 +48,7 @@ export function buildBiomeDynamics(scene:THREE.Scene,kind:Biome,glow:number,acce
   let waterMaterial:THREE.ShaderMaterial|undefined;
   let waterGeometry:THREE.BufferGeometry|undefined;
   if(kind==='coast'||kind==='ocean'){
-    waterGeometry=new THREE.PlaneGeometry(245,390,100,140);
+    waterGeometry=new THREE.PlaneGeometry(190,390,100,140);
     waterMaterial=new THREE.ShaderMaterial({
       uniforms:{
         uTime:{value:0},
@@ -62,10 +62,36 @@ export function buildBiomeDynamics(scene:THREE.Scene,kind:Biome,glow:number,acce
     for(const side of [-1,1]){
       const water=new THREE.Mesh(waterGeometry,waterMaterial);
       water.rotation.x=-Math.PI/2;
-      water.position.set(side*118,-.72,-160);
+      water.position.set(side*125,-.72,-160);
       water.renderOrder=2;
       water.frustumCulled=false;
       scene.add(water);waterMeshes.push(water);
+    }
+  }
+
+  // Coast waterfalls use animated shader ribbons rather than static blue strips.
+  const falls:THREE.Mesh[]=[];
+  let fallMaterial:THREE.ShaderMaterial|undefined;
+  let fallGeometry:THREE.BufferGeometry|undefined;
+  if(kind==='coast'){
+    fallGeometry=new THREE.PlaneGeometry(5.5,28,1,48);
+    fallMaterial=new THREE.ShaderMaterial({
+      uniforms:{uTime:{value:0},uColor:{value:new THREE.Color(0xb9f7f5)},uAccent:{value:new THREE.Color(accent)}},
+      transparent:true,depthWrite:false,side:THREE.DoubleSide,
+      vertexShader:`
+        uniform float uTime;varying vec2 vUv;
+        void main(){vUv=uv;vec3 p=position;p.x+=sin(uv.y*18.0+uTime*2.2)*.16; p.z+=sin(uv.y*25.0-uTime*1.7)*.08;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);}
+      `,
+      fragmentShader:`
+        uniform float uTime;uniform vec3 uColor;uniform vec3 uAccent;varying vec2 vUv;
+        void main(){float stream=pow(max(0.0,sin(vUv.x*72.0+sin(vUv.y*19.0-uTime*4.0)*2.0)),8.0);float fade=smoothstep(0.0,.12,vUv.y)*(1.0-smoothstep(.72,1.0,vUv.y));vec3 c=mix(uColor,uAccent,stream*.28);gl_FragColor=vec4(c,fade*(.22+stream*.38));}
+      `,
+    });
+    for(let i=0;i<4;i++){
+      const side=i%2?1:-1;
+      const fall=new THREE.Mesh(fallGeometry,fallMaterial);
+      fall.position.set(side*(34+Math.floor(i/2)*24),9+Math.floor(i/2)*2,-88-i*57);
+      fall.rotation.y=side*.08;fall.frustumCulled=false;scene.add(fall);falls.push(fall);
     }
   }
 
@@ -110,6 +136,7 @@ export function buildBiomeDynamics(scene:THREE.Scene,kind:Biome,glow:number,acce
 
   const update=(time:number,delta:number,travel:number)=>{
     if(waterMaterial)waterMaterial.uniforms.uTime.value=time;
+    if(fallMaterial)fallMaterial.uniforms.uTime.value=time;
     const attr=geometry.getAttribute('position') as THREE.BufferAttribute;
     const p=attr.array as Float32Array;
     for(let i=0;i<count;i++){
@@ -134,6 +161,7 @@ export function buildBiomeDynamics(scene:THREE.Scene,kind:Biome,glow:number,acce
   return {update,dispose:()=>{
     waterMeshes.forEach(mesh=>scene.remove(mesh));
     waterGeometry?.dispose();waterMaterial?.dispose();
+    falls.forEach(fall=>scene.remove(fall));fallGeometry?.dispose();fallMaterial?.dispose();
     scene.remove(weather);geometry.dispose();material.dispose();
     scene.remove(windLines);windRibbonGeometry.dispose();windMaterial.dispose();
   }};
