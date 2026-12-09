@@ -46,6 +46,9 @@ function buildWorld(host:HTMLDivElement, presetId:string, callbacks:{
   const camera=new THREE.PerspectiveCamera(66,1,0.1,320);
   camera.position.set(0,7.2,13.5);
   const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
+  renderer.domElement.style.width='100%';
+  renderer.domElement.style.height='100%';
+  renderer.domElement.style.display='block';
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.8));
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=THREE.PCFSoftShadowMap;
