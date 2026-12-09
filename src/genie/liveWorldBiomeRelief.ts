@@ -124,7 +124,6 @@ export function buildBiomeRelief(scene:THREE.Scene,kind:Kind,glow:number,accent:
         }
       }
     }
-    leafMats.forEach(m=>m.dispose());
   }
 
   // City districts receive layered facade fins and luminous aerial cable arcs.
@@ -149,7 +148,6 @@ export function buildBiomeRelief(scene:THREE.Scene,kind:Kind,glow:number,accent:
       }
       moving.push({mesh:body,z,speed:.82,phase:rand()*6.28});
     }
-    windowMats.forEach(m=>m.dispose());
   }
 
   // Crystal spires and volcanic columns use tapered curved segments and glowing seams.
@@ -160,7 +158,7 @@ export function buildBiomeRelief(scene:THREE.Scene,kind:Kind,glow:number,accent:
       const points:THREE.Vector3[]=[];
       const lean=(rand()-.5)*3;
       points.push(new THREE.Vector3(x,-.5,z),new THREE.Vector3(x+lean*.25,h*.35,z),new THREE.Vector3(x+lean*.7,h*.78,z),new THREE.Vector3(x+lean,h,z));
-      makeRibbon(points,kind==='ice'?.24:kind==='lava'?.32:.18,kind==='lava'||kind==='ice'?glowMat:material);
+      makeRibbon(points,kind==='ice'?.24:kind==='lava'?.32:.18,kind==='lava'||kind==='ice'?glowMat:accentMat);
       if(kind==='lava'||kind==='ice'){
         const seam=makeRibbon([new THREE.Vector3(x+.1,0,z+.2),new THREE.Vector3(x+lean*.3,h*.35,z+.2),new THREE.Vector3(x+lean*.7,h*.78,z+.2)],.045,accentMat);
         seam.userData.glowPulse=rand()*6.28;
