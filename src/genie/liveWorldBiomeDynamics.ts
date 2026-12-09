@@ -143,7 +143,7 @@ export function buildBiomeDynamics(scene:THREE.Scene,kind:Biome,glow:number,acce
     const gust=stormBiome?Math.max(0,Math.sin(time*.11+1.4))*.5:0;
     const flashA=Math.pow(Math.max(0,Math.sin(time*.19+1.7)),76);
     const flashB=Math.pow(Math.max(0,Math.sin(time*.071+4.2)),110);
-    const flash=Math.max(flashA,flashB)*2.8;
+    const flash=stormBiome?Math.max(flashA,flashB)*2.8:0;
     stormLight.intensity=flash;stormLight.position.x=Math.sin(time*.23)*36;
     if(flash>.7&&thunderArmed&&time-lastThunder>5){thunderArmed=false;lastThunder=time;onThunder?.();}
     if(flash<.03)thunderArmed=true;
