@@ -155,7 +155,7 @@ export class LiveWorldAudio {
   }
 
   public play(event:LiveWorldSoundEvent){
-    const master=master;
+    const master=this.master;
     if(!this.active||!this.ctx||!master)return;
     const root=profiles[this.biome].root;
     const variation=.88+Math.random()*.25;
