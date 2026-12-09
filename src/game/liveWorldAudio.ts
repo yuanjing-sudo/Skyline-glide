@@ -155,31 +155,32 @@ export class LiveWorldAudio {
   }
 
   public play(event:LiveWorldSoundEvent){
-    if(!this.active||!this.ctx||!this.master)return;
+    const master=master;
+    if(!this.active||!this.ctx||!master)return;
     const root=profiles[this.biome].root;
     const variation=.88+Math.random()*.25;
     switch(event){
       case 'collect':
-        this.note(root*8*variation,.2,.052,'sine',this.master);
-        this.note(root*12*variation,.28,.027,'triangle',this.master);break;
+        this.note(root*8*variation,.2,.052,'sine',master);
+        this.note(root*12*variation,.28,.027,'triangle',master);break;
       case 'jump':
-        this.note(105*variation,.19,.052,'sine',this.master);
-        this.note(330*variation,.24,.022,'triangle',this.master);break;
+        this.note(105*variation,.19,.052,'sine',master);
+        this.note(330*variation,.24,.022,'triangle',master);break;
       case 'boost':
-        this.note(95,.42,.065,'sawtooth',this.master);
-        this.note(660*variation,.34,.018,'sine',this.master);
+        this.note(95,.42,.065,'sawtooth',master);
+        this.note(660*variation,.34,.018,'sine',master);
         this.noiseBurst(.32,.022,1200);break;
       case 'trick':
-        [1,1.25,1.5].forEach((v,i)=>this.note(root*7*v*variation,.19,.035,'triangle',this.master));break;
+        [1,1.25,1.5].forEach((v,i)=>this.note(root*7*v*variation,.19,.035,'triangle',master));break;
       case 'pulse':
-        this.note(70,.42,.07,'sine',this.master);
-        this.note(880*variation,.32,.025,'sine',this.master);this.noiseBurst(.22,.018,1900);break;
+        this.note(70,.42,.07,'sine',master);
+        this.note(880*variation,.32,.025,'sine',master);this.noiseBurst(.22,.018,1900);break;
       case 'near-miss':
-        this.note(520*variation,.12,.035,'triangle',this.master);
-        this.note(780*variation,.15,.025,'sine',this.master);break;
+        this.note(520*variation,.12,.035,'triangle',master);
+        this.note(780*variation,.15,.025,'sine',master);break;
       case 'crash':
-        this.note(82,.48,.09,'sawtooth',this.master);
-        this.note(46,.62,.065,'sine',this.master);this.noiseBurst(.38,.045,240);break;
+        this.note(82,.48,.09,'sawtooth',master);
+        this.note(46,.62,.065,'sine',master);this.noiseBurst(.38,.045,240);break;
     }
   }
 
