@@ -25,15 +25,16 @@ Grant the deployment service account these roles (scope them to the project wher
 
 The service account also needs permission to build/push container images. The Cloud Build service account may need the standard Cloud Build service-agent permissions for your project.
 
-The **Cloud Run runtime identity** (not just the GitHub deployment identity) must be allowed to read the Gemini secret. For the default Compute Engine service account, grant access with:
+The Cloud Run runtime identity must be a dedicated service account. Create it and grant it access to the Gemini secret:
 
 ```bash
 PROJECT_ID="your-project-id"
-PROJECT_NUMBER="$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')"
-gcloud projects add-iam-policy-binding "$PROJECT_ID" \\
-  --member="serviceAccount:${PROJECT_NUMBER}-compute@developer.gserviceaccount.com" \\
-  --role="roles/secretmanager.secretAccessor" \\
-  --condition=None
+RUNTIME_SA="skyline-glide-runtime"
+gcloud iam service-accounts create "$RUNTIME_SA" --project "$PROJECT_ID" --display-name="Skyline Glide Cloud Run runtime"
+gcloud secrets add-iam-policy-binding skyline-glide-gemini-api-key \\
+  --project "$PROJECT_ID" \\
+  --member="serviceAccount:$RUNTIME_SA@$PROJECT_ID.iam.gserviceaccount.com" \\
+  --role="roles/secretmanager.secretAccessor"
 ```
 
 If your project uses a custom Cloud Run runtime service account, grant `roles/secretmanager.secretAccessor` on the secret to that identity instead.
@@ -48,9 +49,10 @@ In GitHub, open **Settings → Secrets and variables → Actions → New reposit
 |---|---|
 | `GCP_PROJECT_ID` | Your Google Cloud project ID |
 | `GCP_WORKLOAD_IDENTITY_PROVIDER` | Full provider resource name: `projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/POOL/providers/PROVIDER` |
-| `GCP_SERVICE_ACCOUNT` | Deployment service account email |
+| `GCP_SERVICE_ACCOUNT` | GitHub Actions deployment service account email |
+| `GCP_RUNTIME_SERVICE_ACCOUNT` | Dedicated Cloud Run runtime service account email |
 
-The workflow expects the Secret Manager secret `skyline-glide-gemini-api-key` to exist before deployment.
+The workflow expects the Secret Manager secret `skyline-glide-gemini-api-key` and a dedicated runtime service account to exist before deployment. Grant the GitHub deployment service account `roles/iam.serviceAccountUser` on that runtime service account. Add the runtime service account email as the GitHub Actions secret `GCP_RUNTIME_SERVICE_ACCOUNT` (for example, `skyline-glide-runtime@YOUR_PROJECT_ID.iam.gserviceaccount.com`).
 
 ## 3. Deploy
 
