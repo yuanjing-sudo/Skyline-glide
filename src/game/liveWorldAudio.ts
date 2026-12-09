@@ -52,7 +52,8 @@ export class LiveWorldAudio {
     this.ctx=new AudioCtx();
     const ctx=this.ctx;
     this.master=ctx.createGain();this.master.gain.value=.68;this.master.connect(ctx.destination);
-    this.ambience=ctx.createGain();this.ambience.gain.value=.52;\n    this.ambiencePanner=ctx.createPanner();this.ambiencePanner.panningModel='HRTF';this.ambiencePanner.distanceModel='inverse';this.ambiencePanner.refDistance=8;this.ambiencePanner.maxDistance=180;this.ambiencePanner.rolloffFactor=.35;this.ambiencePanner.positionZ.setValueAtTime(-12,ctx.currentTime);this.ambience.connect(this.ambiencePanner);this.ambiencePanner.connect(this.master);
+    this.ambience=ctx.createGain();this.ambience.gain.value=.52;
+    this.ambiencePanner=ctx.createPanner();this.ambiencePanner.panningModel='HRTF';this.ambiencePanner.distanceModel='inverse';this.ambiencePanner.refDistance=8;this.ambiencePanner.maxDistance=180;this.ambiencePanner.rolloffFactor=.35;this.ambiencePanner.positionZ.setValueAtTime(-12,ctx.currentTime);this.ambience.connect(this.ambiencePanner);this.ambiencePanner.connect(this.master);
     this.music=ctx.createGain();this.music.gain.value=.58;this.music.connect(this.master);
     const profile=profiles[this.biome];
 
@@ -78,7 +79,8 @@ export class LiveWorldAudio {
     // Slow filter modulation prevents the environmental bed from sounding static.
     const lfo=ctx.createOscillator();const lfoGain=ctx.createGain();
     lfo.frequency.value=this.biome==='undersea'?.11:.07;lfoGain.gain.value=profile.cutoff*.22;
-    lfo.connect(lfoGain);lfoGain.connect(filter.frequency);lfo.start();\n    const panLfo=ctx.createOscillator(),panDepth=ctx.createGain();panLfo.frequency.value=.035;panDepth.gain.value=5;panLfo.connect(panDepth);if(this.ambiencePanner)panDepth.connect(this.ambiencePanner.positionX);panLfo.start();this.ambienceLfo=panLfo;this.ambienceLfoGain=panDepth;
+    lfo.connect(lfoGain);lfoGain.connect(filter.frequency);lfo.start();
+    const panLfo=ctx.createOscillator(),panDepth=ctx.createGain();panLfo.frequency.value=.035;panDepth.gain.value=5;panLfo.connect(panDepth);if(this.ambiencePanner)panDepth.connect(this.ambiencePanner.positionX);panLfo.start();this.ambienceLfo=panLfo;this.ambienceLfoGain=panDepth;
     this.active=true;this.step=0;
     this.scheduleMusic();
     if(ctx.state==='suspended')ctx.resume().catch(()=>{});
@@ -91,7 +93,8 @@ export class LiveWorldAudio {
     const p=profiles[this.biome];
     if(this.windFilter)this.windFilter.frequency.setTargetAtTime(p.cutoff,this.ctx.currentTime,.5);
     if(this.drone)this.drone.frequency.setTargetAtTime(p.drone,this.ctx.currentTime,.5);
-    if(this.drone2)this.drone2.frequency.setTargetAtTime(p.drone*1.503,this.ctx.currentTime,.5);\n    if(this.ambiencePanner){const depth=this.biome==='undersea'?9:this.biome==='space'?3:6;this.ambiencePanner.positionZ.setTargetAtTime(-10-depth,this.ctx.currentTime,.8);}
+    if(this.drone2)this.drone2.frequency.setTargetAtTime(p.drone*1.503,this.ctx.currentTime,.5);
+    if(this.ambiencePanner){const depth=this.biome==='undersea'?9:this.biome==='space'?3:6;this.ambiencePanner.positionZ.setTargetAtTime(-10-depth,this.ctx.currentTime,.8);}
   }
 
   public setMotion(speed:number,boosting:boolean){
@@ -181,7 +184,12 @@ export class LiveWorldAudio {
       case 'near-miss':
         this.note(520*variation,.12,.035,'triangle',master);
         this.note(780*variation,.15,.025,'sine',master);break;
-      case 'crash':\n        this.note(82,.48,.09,'sawtooth',master);\n        this.note(46,.62,.065,'sine',master);this.noiseBurst(.38,.045,240);break;\n      case 'thunder':\n        this.note(38+Math.random()*12,1.45,.085,'sine',master);\n        this.note(54,1.05,.045,'triangle',master);this.noiseBurst(1.25,.075,105);break;
+      case 'crash':
+        this.note(82,.48,.09,'sawtooth',master);
+        this.note(46,.62,.065,'sine',master);this.noiseBurst(.38,.045,240);break;
+      case 'thunder':
+        this.note(38+Math.random()*12,1.45,.085,'sine',master);
+        this.note(54,1.05,.045,'triangle',master);this.noiseBurst(1.25,.075,105);break;
     }
   }
 
