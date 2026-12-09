@@ -6,6 +6,8 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    // GitHub Pages serves this project under /Skyline-glide/.
+    base: '/Skyline-glide/',
     plugins: [
       react(),
       tailwindcss(),
