@@ -1,5 +1,6 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
 import * as THREE from 'three';
+import {buildBiomeEnvironment} from '../genie/liveWorldBiomeEngine';
 import {
   ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, Compass,
   Gauge, Keyboard, Pause, Play, RotateCcw, Sparkles, Square,
@@ -61,6 +62,7 @@ function buildWorld(host:HTMLDivElement, presetId:string, callbacks:{
   const sun=new THREE.DirectionalLight(0xffffff,2.5);
   sun.position.set(-12,24,10); sun.castShadow=true; sun.shadow.mapSize.set(1024,1024); scene.add(sun);
   const glowLight=new THREE.PointLight(palette.glow,30,65); glowLight.position.set(0,9,-30); scene.add(glowLight);
+  const biomeEnvironment=buildBiomeEnvironment(scene,palette.landmark,palette.glow,palette.accent,palette.ground);
 
   const matRoad=makeMaterial(palette.road,0x080b13);
   const matTrim=makeMaterial(palette.trim,palette.trim);
@@ -183,6 +185,7 @@ function buildWorld(host:HTMLDivElement, presetId:string, callbacks:{
     if(boost>0)deckGlow.scale.set(1+Math.random()*0.16,1,1+Math.random()*0.4);else deckGlow.scale.set(1,1,1);
     glowLight.intensity=pulse>0?65:30;
     const travel=speed*dt*0.34;
+    biomeEnvironment.update(elapsed,dt,travel);
     for(const dash of moving){dash.position.z+=travel;if(dash.position.z>12)dash.position.z-=229;}
     for(const group of scenery){group.position.z+=travel*0.8;if(group.position.z>22)group.position.z=-260-Math.random()*45;}
     for(const item of items){
